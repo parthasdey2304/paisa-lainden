@@ -45,7 +45,7 @@ const getWeekBounds = (dateObj) => {
 function ExpensesPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [expenseToDelete, setExpenseToDelete] = useState(null);
-  const [viewMode, setViewMode] = useState('month'); // 'day' | 'week' | 'month'
+  const [viewMode, setViewMode] = useState('day'); // 'day' | 'week' | 'month'
   const [anchorDate, setAnchorDate] = useState(() => {
     const now = new Date();
     return new Date(now.getFullYear(), now.getMonth(), now.getDate());

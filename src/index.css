@@ -206,6 +206,21 @@ body {
 .notification-card {
   background: var(--warning);
 }
+[data-theme='dark'] .notification-card h3,
+[data-theme='dark'] .notification-card p {
+  color: #000000;
+}
+[data-theme='dark'] .notification-card h3 svg {
+  stroke: #000000;
+}
+[data-theme='dark'] .notification-card .desktop-search input {
+  background: #000000;
+  color: #ffffff;
+  border-color: var(--border);
+}
+[data-theme='dark'] .notification-card .desktop-search input::placeholder {
+  color: #d1d5db;
+}
 .notification-card h3 {
   font-size: 1.25rem;
   font-weight: 700;
