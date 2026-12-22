@@ -25,27 +25,54 @@ function ExpensesPage() {
 
   return (
     <div className="card dashboard-layout" style={{ flexDirection: 'column' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '2rem' }}>
-        <h2 style={{ textTransform: 'uppercase', fontSize: '1.5rem', margin: 0 }}>All Expenses</h2>
-        
-        <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
-          <button 
-            className="btn btn-primary" 
-            style={{ padding: '0.5rem 1rem', fontSize: '1rem' }}
-            onClick={() => setIsModalOpen(true)}
-          >
-            + Record Expense
-          </button>
-          <div className="badge badge-warning" style={{ fontSize: '1rem', padding: '0.5rem 1rem' }}>
-            This Month: ₹{thisMonthExpenses}
-          </div>
-          <div className="badge" style={{ fontSize: '1rem', padding: '0.5rem 1rem' }}>
-            Total: ₹{totalExpenses}
+      {/* Desktop Header (unchanged) */}
+      <div className="desktop-table-only" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '2rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+          <h2 style={{ textTransform: 'uppercase', fontSize: '1.5rem', margin: 0 }}>All Expenses</h2>
+          
+          <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
+            <button 
+              className="btn btn-primary" 
+              style={{ padding: '0.5rem 1rem', fontSize: '1rem' }}
+              onClick={() => setIsModalOpen(true)}
+            >
+              + Record Expense
+            </button>
+            <div className="badge badge-warning" style={{ fontSize: '1rem', padding: '0.5rem 1rem' }}>
+              This Month: ₹{thisMonthExpenses}
+            </div>
+            <div className="badge" style={{ fontSize: '1rem', padding: '0.5rem 1rem' }}>
+              Total: ₹{totalExpenses}
+            </div>
           </div>
         </div>
       </div>
 
-      <div className="table-wrapper">
+      {/* Mobile Header & 2-col KPI Summary (<= 768px only) */}
+      <div className="mobile-cards-only expenses-header" style={{ padding: 0 }}>
+        <div className="expenses-title-row">
+          <h2 style={{ textTransform: 'uppercase', fontSize: '1.5rem', margin: 0 }}>All Expenses</h2>
+          <button 
+            className="btn btn-primary"
+            onClick={() => setIsModalOpen(true)}
+          >
+            + Record
+          </button>
+        </div>
+        <div className="expenses-kpi-row">
+          <div className="expenses-kpi-card is-month">
+            <span className="expenses-kpi-label">This Month</span>
+            <span className="expenses-kpi-value">₹{thisMonthExpenses}</span>
+          </div>
+          <div className="expenses-kpi-card">
+            <span className="expenses-kpi-label">Total Expenses</span>
+            <span className="expenses-kpi-value">₹{totalExpenses}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Desktop Table (unchanged) */}
+      <div className="table-wrapper desktop-table-only">
         {sortedExpenses.length === 0 ? (
           <div style={{ padding: '3rem', textAlign: 'center', border: '3px solid var(--border)', background: 'var(--surface)' }}>
             <h3>No expenses recorded yet.</h3>
@@ -85,6 +112,42 @@ function ExpensesPage() {
           </table>
         )}
       </div>
+
+      {/* Mobile Neo-Brutalist Expense Cards (<= 768px only) */}
+      <div className="mobile-cards-only" style={{ padding: 0 }}>
+        {sortedExpenses.length === 0 ? (
+          <div style={{ padding: '2rem', textAlign: 'center', border: '3px solid var(--border)', background: 'var(--surface)' }}>
+            <h3>No expenses recorded yet.</h3>
+            <p>Use the + button at the bottom right to add an expense.</p>
+          </div>
+        ) : (
+          sortedExpenses.map(expense => (
+            <div key={expense.id} className="mobile-entity-card">
+              <div className="mobile-entity-card__top">
+                <div className="mobile-entity-card__title" style={{ flex: 1, minWidth: 0 }}>
+                  {expense.description}
+                </div>
+                <div className="mobile-entity-card__amount">-₹{expense.amount}</div>
+              </div>
+              <div className="mobile-entity-card__meta">
+                <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                  <span className="badge" style={{ fontSize: '0.68rem', padding: '0.15rem 0.4rem' }}>{expense.expense_date}</span>
+                  <span className="badge badge-warning" style={{ fontSize: '0.68rem', padding: '0.15rem 0.4rem', color: '#000000' }}>{expense.month_key}</span>
+                </div>
+                <button
+                  onClick={() => handleDelete(expense)}
+                  className="btn btn-danger"
+                  style={{ width: 'auto', padding: '0.35rem 0.65rem', fontSize: '0.72rem', boxShadow: '2px 2px 0px var(--border)' }}
+                  title="Delete Expense"
+                >
+                  🗑️ Delete
+                </button>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
+
       <ExpenseModal 
         isOpen={isModalOpen} 
         onClose={() => setIsModalOpen(false)} 

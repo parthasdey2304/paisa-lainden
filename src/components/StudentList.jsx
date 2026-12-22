@@ -245,68 +245,118 @@ const StudentList = ({ onEdit, onPay, searchQuery = '' }) => {
   });
 
   return (
-    <div className="table-wrapper">
-      <table>
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th className="hide-on-mobile">Contact</th>
-            <th className="hide-on-mobile">Subjects</th>
-            <th>Monthly<br/>Fee</th>
-            <th style={{ textAlign: 'center' }} className="hide-on-mobile">Fee Status ({selectedMonth})</th>
-            <th className="text-center">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {sortedStudents.length === 0 ? (
+    <>
+      {/* Desktop Table (unchanged) */}
+      <div className="table-wrapper desktop-table-only">
+        <table>
+          <thead>
             <tr>
-              <td colSpan="6" style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' }}>
-                No students found. Add one to get started!
-              </td>
+              <th>Name</th>
+              <th className="hide-on-mobile">Contact</th>
+              <th className="hide-on-mobile">Subjects</th>
+              <th>Monthly<br/>Fee</th>
+              <th style={{ textAlign: 'center' }} className="hide-on-mobile">Fee Status ({selectedMonth})</th>
+              <th className="text-center">Actions</th>
             </tr>
-          ) : (
-            sortedStudents.map(student => (
-              <tr key={student.id}>
-                <td>
-                  <div style={{ fontWeight: 500 }}>{student.name}</div>
-                  <div className="mobile-only mt-2">
-                    {getFeeStatus(student)}
-                  </div>
-                </td>
-                <td className="hide-on-mobile">
-                  <div style={{ fontSize: '0.875rem' }}>📞 {student.phone}</div>
-                  <div style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>✉️ {student.email || 'No email provided'}</div>
-                </td>
-                <td className="hide-on-mobile">{student.subjects || 'N/A'}</td>
-                <td>₹{student.monthlyFee}</td>
-                <td style={{ textAlign: 'center', verticalAlign: 'middle' }} className="hide-on-mobile">
-                  <div style={{ display: 'flex', justifyContent: 'center' }}>
-                    {getFeeStatus(student)}
-                  </div>
-                </td>
-                <td className="text-right action-col">
-                  <div className="flex gap-2 action-buttons" style={{ justifyContent: 'flex-end' }}>
-                    {student.email && (
-                      <a href={`mailto:${student.email}?subject=Fee Update&body=Hello ${student.name},`} className="btn btn-secondary" title="Email Student">
-                        ✉️ Email
-                      </a>
-                    )}
-                    <button className="btn btn-secondary" onClick={() => onPay(student)}>
-                      💰 Pay
-                    </button>
-                    <button className="btn btn-secondary" onClick={() => onEdit(student)}>
-                      ✏️ Edit
-                    </button>
-                    <button className="btn btn-danger" onClick={() => setStudentToDelete(student)}>
-                      🗑️
-                    </button>
-                  </div>
+          </thead>
+          <tbody>
+            {sortedStudents.length === 0 ? (
+              <tr>
+                <td colSpan="6" style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' }}>
+                  No students found. Add one to get started!
                 </td>
               </tr>
-            ))
-          )}
-        </tbody>
-      </table>
+            ) : (
+              sortedStudents.map(student => (
+                <tr key={student.id}>
+                  <td>
+                    <div style={{ fontWeight: 500 }}>{student.name}</div>
+                    <div className="mobile-only mt-2">
+                      {getFeeStatus(student)}
+                    </div>
+                  </td>
+                  <td className="hide-on-mobile">
+                    <div style={{ fontSize: '0.875rem' }}>📞 {student.phone}</div>
+                    <div style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>✉️ {student.email || 'No email provided'}</div>
+                  </td>
+                  <td className="hide-on-mobile">{student.subjects || 'N/A'}</td>
+                  <td>₹{student.monthlyFee}</td>
+                  <td style={{ textAlign: 'center', verticalAlign: 'middle' }} className="hide-on-mobile">
+                    <div style={{ display: 'flex', justifyContent: 'center' }}>
+                      {getFeeStatus(student)}
+                    </div>
+                  </td>
+                  <td className="text-right action-col">
+                    <div className="flex gap-2 action-buttons" style={{ justifyContent: 'flex-end' }}>
+                      {student.email && (
+                        <a href={`mailto:${student.email}?subject=Fee Update&body=Hello ${student.name},`} className="btn btn-secondary" title="Email Student">
+                          ✉️ Email
+                        </a>
+                      )}
+                      <button className="btn btn-secondary" onClick={() => onPay(student)}>
+                        💰 Pay
+                      </button>
+                      <button className="btn btn-secondary" onClick={() => onEdit(student)}>
+                        ✏️ Edit
+                      </button>
+                      <button className="btn btn-danger" onClick={() => setStudentToDelete(student)}>
+                        🗑️
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              ))
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Mobile Neo-Brutalist Cards (<= 768px only) */}
+      <div className="mobile-cards-only">
+        {sortedStudents.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)', border: 'var(--border-width) solid var(--border)', background: 'var(--surface)' }}>
+            No students found. Add one to get started!
+          </div>
+        ) : (
+          sortedStudents.map(student => (
+            <div key={student.id} className="mobile-entity-card">
+              <div className="mobile-entity-card__top">
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div className="mobile-entity-card__title">{student.name}</div>
+                  {student.phone && (
+                    <div className="mobile-entity-card__sub">📞 {student.phone}</div>
+                  )}
+                </div>
+                <div style={{ flexShrink: 0 }}>
+                  {getFeeStatus(student)}
+                </div>
+              </div>
+              <div className="mobile-entity-card__meta">
+                <span className="badge" style={{ fontSize: '0.7rem', padding: '0.15rem 0.4rem' }}>
+                  {student.subjects || 'General'}
+                </span>
+                <span style={{ fontVariantNumeric: 'tabular-nums' }}>₹{student.monthlyFee}/mo</span>
+              </div>
+              <div className="mobile-entity-card__actions">
+                {student.email && (
+                  <a href={`mailto:${student.email}?subject=Fee Update&body=Hello ${student.name},`} className="btn btn-secondary" title="Email Student">
+                    ✉️ Email
+                  </a>
+                )}
+                <button className="btn" style={{ background: 'var(--warning)', color: '#000000' }} onClick={() => onPay(student)}>
+                  💰 Pay
+                </button>
+                <button className="btn" style={{ background: 'var(--secondary)', color: '#000000' }} onClick={() => onEdit(student)}>
+                  ✏️ Edit
+                </button>
+                <button className="btn btn-danger btn-icon-only" onClick={() => setStudentToDelete(student)} title="Delete Student">
+                  🗑️
+                </button>
+              </div>
+            </div>
+          ))
+        )}
+      </div>
 
       <ConfirmModal 
         isOpen={!!studentToDelete}
@@ -320,7 +370,7 @@ const StudentList = ({ onEdit, onPay, searchQuery = '' }) => {
         }}
         onCancel={() => setStudentToDelete(null)}
       />
-    </div>
+    </>
   );
 };
 

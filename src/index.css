@@ -777,12 +777,385 @@ tbody tr:hover {
 
 @media (max-width: 768px) {
   .fab-container {
-    bottom: 1.5rem;
-    right: 1.5rem;
+    bottom: 1rem;
+    right: 1rem;
+    gap: 0.65rem;
   }
   .fab-button {
     width: 56px;
     height: 56px;
+    border-width: 3px;
+    box-shadow: 5px 5px 0px 0px var(--border);
+  }
+  .fab-button.active {
+    box-shadow: 0px 0px 0px 0px var(--border);
+    transform: translate(5px, 5px);
+  }
+  .fab-item {
+    padding: 0.6rem 0.95rem;
+    font-size: 0.85rem;
+    border-width: 3px;
+    box-shadow: 3px 3px 0px 0px var(--border);
+    color: #000000;
+  }
+  .fab-item:first-child {
+    background: var(--warning);
+  }
+  .fab-item:nth-child(2) {
+    background: var(--secondary);
+  }
+}
+
+/* =========================================
+   MOBILE-ONLY NEO-BRUTALIST REDESIGN
+   Desktop (>= 769px) is completely untouched.
+   ========================================= */
+
+.desktop-table-only {
+  display: block;
+}
+.mobile-cards-only {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .desktop-table-only {
+    display: none !important;
+  }
+  .mobile-cards-only {
+    display: flex !important;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 0.75rem;
+  }
+
+  .app-container {
+    padding: 0.75rem 0.75rem 5.5rem 0.75rem;
+    overflow-x: hidden;
+  }
+
+  /* Compact Neo-Brutalist Header Card */
+  .header {
+    padding: 0.875rem;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+    box-shadow: 4px 4px 0px 0px var(--border);
+    text-align: left;
+  }
+  .header h1 {
+    font-size: 1.25rem;
+    justify-content: flex-start;
+    letter-spacing: -0.5px;
+  }
+  .header h1 svg {
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+  }
+
+  /* Segmented Nav Toggle */
+  .nav-links {
+    display: flex;
+    width: 100%;
+    gap: 0.5rem;
+  }
+  .nav-links a {
+    flex: 1;
+    text-align: center;
+    font-size: 0.82rem;
+    padding: 0.55rem 0.5rem;
+    border: var(--border-width) solid var(--border);
+    background: var(--surface);
+    box-shadow: 2px 2px 0px 0px var(--border);
+  }
+  .nav-links a.active {
+    background: var(--warning);
+    color: #000000;
+    box-shadow: 3px 3px 0px 0px var(--border);
+  }
+
+  /* Compact Month Picker */
+  .month-picker {
+    box-shadow: 3px 3px 0px 0px var(--border);
+  }
+  .month-picker__arrow {
+    font-size: 1.35rem;
+    padding: 0.3rem 0.75rem;
+  }
+  .month-picker__label {
+    padding: 0.4rem 0.5rem;
+    gap: 0.35rem;
+  }
+  .month-picker__name {
+    font-size: 0.9rem;
+  }
+  .month-picker__year {
+    font-size: 0.8rem;
+  }
+
+  /* Cards & Shadows */
+  .card {
+    padding: 0.875rem;
+    box-shadow: 4px 4px 0px 0px var(--border);
+    margin-bottom: 1.25rem;
+  }
+
+  /* Dashboard Pending List */
+  .notification-card h3 {
+    font-size: 1.05rem;
+  }
+  .notification-card .desktop-search {
+    display: block !important;
+    width: 100%;
+  }
+  .notification-card .desktop-search input {
+    width: 100% !important;
+    box-shadow: 3px 3px 0px 0px var(--border);
+    padding: 0.55rem 0.75rem !important;
+    font-size: 0.9rem !important;
+  }
+  .notification-list {
+    background: transparent;
+    border: none;
+    gap: 0.65rem;
+    margin-top: 0.75rem;
+  }
+  .notification-list li {
+    flex-direction: row !important;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    text-align: left !important;
+    border: var(--border-width) solid var(--border);
+    box-shadow: 3px 3px 0px 0px var(--border);
+  }
+  .notification-list li .btn {
+    width: auto !important;
+    white-space: nowrap;
+    flex-shrink: 0;
+    padding: 0.45rem 0.75rem !important;
+    font-size: 0.78rem !important;
+    box-shadow: 2px 2px 0px 0px var(--border);
+  }
+
+  /* Dashboard 2x3 Compact Statistics Grid */
+  .dashboard-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+  }
+  .stat-card {
+    padding: 0.875rem;
+    margin-bottom: 0;
+    gap: 0.35rem;
+    box-shadow: 3px 3px 0px 0px var(--border);
+  }
+  .stat-icon {
+    width: 34px;
+    height: 34px;
+    margin-bottom: 0.25rem;
+  }
+  .stat-icon svg {
+    width: 18px;
+    height: 18px;
+  }
+  .stat-value {
+    font-size: 1.55rem;
+    letter-spacing: -1px;
+    word-break: break-word;
+  }
+  .stat-label {
+    font-size: 0.68rem;
+    padding: 0.2rem 0.4rem;
+    line-height: 1.2;
+  }
+
+  /* Student Directory Toolbar & Tabs */
+  .student-directory-header {
+    gap: 0.75rem !important;
+    padding-bottom: 0.875rem;
+    margin-bottom: 0.875rem;
+  }
+  .student-directory-title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    gap: 0.5rem;
+  }
+  .student-directory-title-row h2 {
+    font-size: 1.2rem !important;
+  }
+  .student-directory-title-row .btn {
+    width: auto !important;
+    padding: 0.45rem 0.7rem !important;
+    font-size: 0.78rem !important;
+    border-width: 3px !important;
+    box-shadow: 3px 3px 0px 0px var(--border) !important;
+  }
+  .student-directory-controls {
+    width: 100%;
+    min-width: 0 !important;
+    flex-direction: column;
+    align-items: stretch !important;
+    gap: 0.6rem !important;
+  }
+  .student-directory-controls .form-control {
+    max-width: 100% !important;
+    padding: 0.6rem 0.75rem;
+    font-size: 0.9rem;
+  }
+  .student-directory-controls .btn-primary {
+    padding: 0.65rem 1rem;
+    font-size: 0.88rem;
+    box-shadow: 3px 3px 0px 0px var(--border);
+  }
+  .student-tabs {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem !important;
+    margin-bottom: 0.875rem !important;
+  }
+  .student-tabs .btn {
+    padding: 0.55rem 0.4rem !important;
+    font-size: 0.78rem !important;
+    box-shadow: 3px 3px 0px 0px var(--border);
+    white-space: nowrap;
+  }
+  .student-tabs .tab-badge {
+    margin-left: 0.35rem;
+    font-size: 0.7rem;
+    padding: 0.1rem 0.4rem;
+  }
+
+  /* Mobile Neo-Brutalist Cards (Students, Archive, Expenses) */
+  .mobile-entity-card {
+    background: var(--surface);
+    border: var(--border-width) solid var(--border);
+    box-shadow: 3px 3px 0px 0px var(--border);
+    padding: 0.85rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+  .mobile-entity-card__top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+  .mobile-entity-card__title {
+    font-weight: 700;
+    font-size: 1rem;
+    text-transform: uppercase;
+    line-height: 1.2;
+  }
+  .mobile-entity-card__sub {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-top: 0.15rem;
+    word-break: break-word;
+  }
+  .mobile-entity-card__meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    padding-top: 0.45rem;
+    border-top: 2px solid var(--border);
+    font-size: 0.82rem;
+    font-weight: 700;
+  }
+  .mobile-entity-card__actions {
+    display: flex;
+    gap: 0.4rem;
+    width: 100%;
+  }
+  .mobile-entity-card__actions .btn {
+    flex: 1;
+    width: auto !important;
+    padding: 0.48rem 0.35rem !important;
+    font-size: 0.74rem !important;
+    box-shadow: 2px 2px 0px 0px var(--border);
+    white-space: nowrap;
+  }
+  .mobile-entity-card__actions .btn-icon-only {
+    flex: 0 0 40px;
+    padding: 0.48rem 0 !important;
+  }
+  .mobile-entity-card__amount {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--danger);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Expenses Page Mobile Header & 2-col KPI Row */
+  .expenses-header {
+    gap: 0.75rem !important;
+    margin-bottom: 1rem !important;
+  }
+  .expenses-title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    gap: 0.5rem;
+  }
+  .expenses-title-row h2 {
+    font-size: 1.25rem !important;
+  }
+  .expenses-title-row .btn {
+    width: auto !important;
+    padding: 0.5rem 0.75rem !important;
+    font-size: 0.78rem !important;
+    box-shadow: 3px 3px 0px 0px var(--border);
+    white-space: nowrap;
+  }
+  .expenses-kpi-row {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.65rem;
+    width: 100%;
+  }
+  .expenses-kpi-card {
+    border: var(--border-width) solid var(--border);
+    box-shadow: 3px 3px 0px 0px var(--border);
+    padding: 0.75rem;
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+  }
+  .expenses-kpi-card.is-month {
+    background: var(--warning);
+    color: #000000;
+  }
+  .expenses-kpi-label {
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .expenses-kpi-value {
+    font-size: 1.35rem;
+    font-weight: 700;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Compact Mobile Modals */
+  .modal-content {
+    padding: 1.25rem;
+    margin: 0.75rem;
+    box-shadow: 6px 6px 0px 0px var(--primary);
+  }
+  .modal-header {
+    margin-bottom: 1.25rem;
+    padding-bottom: 0.75rem;
   }
 }
 

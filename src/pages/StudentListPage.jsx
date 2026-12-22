@@ -204,13 +204,13 @@ const StudentListPage = () => {
       </style>
       
       {/* Top Header Row */}
-      <div className="flex justify-between items-center mb-4 pb-4" style={{ borderBottom: '4px solid black', flexWrap: 'wrap', gap: '1rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+      <div className="flex justify-between items-center mb-4 pb-4 student-directory-header" style={{ borderBottom: '4px solid black', flexWrap: 'wrap', gap: '1rem' }}>
+        <div className="student-directory-title-row" style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
           <h2 style={{ fontSize: '1.5rem', fontWeight: 800, textTransform: 'uppercase', margin: 0 }}>Student Directory</h2>
-          {renderExportMenu(exportMenuRefMobile, false, "export-mobile-only")}
+          {renderExportMenu(exportMenuRefMobile, true, "export-mobile-only")}
         </div>
 
-        <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', flex: 1, justifyContent: 'flex-end', minWidth: '300px' }}>
+        <div className="student-directory-controls" style={{ display: 'flex', gap: '1rem', alignItems: 'center', flex: 1, justifyContent: 'flex-end', minWidth: '300px' }}>
           <input
             type="text"
             className="form-control"
@@ -283,70 +283,117 @@ const StudentListPage = () => {
           />
         ) : (
           /* Deleted Students View */
-          <div className="table-wrapper">
-            {filteredDeletedStudents.length === 0 ? (
-              <div style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-muted)' }}>
-                <h3>No deleted students found</h3>
-                <p>When you delete a student, they are archived here so you can bring them back anytime!</p>
-              </div>
-            ) : (
-              <table>
-                <thead>
-                  <tr>
-                    <th>Student Name</th>
-                    <th className="hide-on-mobile">Contact</th>
-                    <th>Fee</th>
-                    <th className="hide-on-mobile">Deleted On</th>
-                    <th className="hide-on-mobile">Saved History</th>
-                    <th className="text-center">Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredDeletedStudents.map(student => (
-                    <tr key={student.id}>
-                      <td>
-                        <div style={{ fontWeight: 700 }}>{student.name}</div>
-                        {student.classYear && <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{student.classYear}</div>}
-                      </td>
-                      <td className="hide-on-mobile">
-                        <div>📞 {student.phone}</div>
-                        {student.email && <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>✉️ {student.email}</div>}
-                      </td>
-                      <td>₹{student.monthlyFee || student.monthly_fee}</td>
-                      <td className="hide-on-mobile">
-                        {student.deleted_at ? new Date(student.deleted_at).toLocaleDateString() : 'Previously'}
-                      </td>
-                      <td className="hide-on-mobile">
-                        <span className="badge" style={{ background: 'var(--surface)', border: '2px solid var(--border)' }}>
-                          {(student.payments || []).length} payments preserved
-                        </span>
-                      </td>
-                      <td className="text-right action-col">
-                        <div className="flex gap-2" style={{ justifyContent: 'flex-end' }}>
-                          <button
-                            className="btn btn-primary"
-                            style={{ padding: '0.4rem 0.8rem', fontSize: '0.85rem', fontWeight: 800 }}
-                            onClick={() => restoreStudent(student.id)}
-                            title="Restore student and all payment records"
-                          >
-                            🔄 Bring Back
-                          </button>
-                          <button
-                            className="btn btn-danger"
-                            style={{ padding: '0.4rem 0.8rem', fontSize: '0.85rem' }}
-                            onClick={() => setStudentToPermanentlyDelete(student)}
-                            title="Delete permanently from archive"
-                          >
-                            🗑️
-                          </button>
-                        </div>
-                      </td>
+          <>
+            {/* Desktop Table (unchanged) */}
+            <div className="table-wrapper desktop-table-only">
+              {filteredDeletedStudents.length === 0 ? (
+                <div style={{ padding: '3rem', textAlign: 'center', color: 'var(--text-muted)' }}>
+                  <h3>No deleted students found</h3>
+                  <p>When you delete a student, they are archived here so you can bring them back anytime!</p>
+                </div>
+              ) : (
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Student Name</th>
+                      <th className="hide-on-mobile">Contact</th>
+                      <th>Fee</th>
+                      <th className="hide-on-mobile">Deleted On</th>
+                      <th className="hide-on-mobile">Saved History</th>
+                      <th className="text-center">Actions</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </div>
+                  </thead>
+                  <tbody>
+                    {filteredDeletedStudents.map(student => (
+                      <tr key={student.id}>
+                        <td>
+                          <div style={{ fontWeight: 700 }}>{student.name}</div>
+                          {student.classYear && <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>{student.classYear}</div>}
+                        </td>
+                        <td className="hide-on-mobile">
+                          <div>📞 {student.phone}</div>
+                          {student.email && <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>✉️ {student.email}</div>}
+                        </td>
+                        <td>₹{student.monthlyFee || student.monthly_fee}</td>
+                        <td className="hide-on-mobile">
+                          {student.deleted_at ? new Date(student.deleted_at).toLocaleDateString() : 'Previously'}
+                        </td>
+                        <td className="hide-on-mobile">
+                          <span className="badge" style={{ background: 'var(--surface)', border: '2px solid var(--border)' }}>
+                            {(student.payments || []).length} payments preserved
+                          </span>
+                        </td>
+                        <td className="text-right action-col">
+                          <div className="flex gap-2" style={{ justifyContent: 'flex-end' }}>
+                            <button
+                              className="btn btn-primary"
+                              style={{ padding: '0.4rem 0.8rem', fontSize: '0.85rem', fontWeight: 800 }}
+                              onClick={() => restoreStudent(student.id)}
+                              title="Restore student and all payment records"
+                            >
+                              🔄 Bring Back
+                            </button>
+                            <button
+                              className="btn btn-danger"
+                              style={{ padding: '0.4rem 0.8rem', fontSize: '0.85rem' }}
+                              onClick={() => setStudentToPermanentlyDelete(student)}
+                              title="Delete permanently from archive"
+                            >
+                              🗑️
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+
+            {/* Mobile Neo-Brutalist Archive Cards (<= 768px only) */}
+            <div className="mobile-cards-only">
+              {filteredDeletedStudents.length === 0 ? (
+                <div style={{ padding: '2rem', textAlign: 'center', color: 'var(--text-muted)', border: 'var(--border-width) solid var(--border)', background: 'var(--surface)' }}>
+                  <h3>No deleted students found</h3>
+                  <p>Deleted students are archived here so you can bring them back anytime.</p>
+                </div>
+              ) : (
+                filteredDeletedStudents.map(student => (
+                  <div key={student.id} className="mobile-entity-card">
+                    <div className="mobile-entity-card__top">
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div className="mobile-entity-card__title">{student.name}</div>
+                        {student.phone && <div className="mobile-entity-card__sub">📞 {student.phone}</div>}
+                      </div>
+                      <span className="badge" style={{ fontSize: '0.72rem', fontVariantNumeric: 'tabular-nums' }}>
+                        ₹{student.monthlyFee || student.monthly_fee}/mo
+                      </span>
+                    </div>
+                    <div className="mobile-entity-card__meta">
+                      <span>{(student.payments || []).length} payments saved</span>
+                      <span>{student.deleted_at ? new Date(student.deleted_at).toLocaleDateString() : 'Previously'}</span>
+                    </div>
+                    <div className="mobile-entity-card__actions">
+                      <button
+                        className="btn btn-primary"
+                        onClick={() => restoreStudent(student.id)}
+                        title="Restore student and all payment records"
+                      >
+                        🔄 Bring Back
+                      </button>
+                      <button
+                        className="btn btn-danger btn-icon-only"
+                        onClick={() => setStudentToPermanentlyDelete(student)}
+                        title="Delete permanently from archive"
+                      >
+                        🗑️
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </>
         )}
       </div>
 
