@@ -318,6 +318,10 @@ body {
   color: var(--surface);
 }
 
+[data-theme='dark'] .expenses-card .btn-danger {
+  color: #ffffff;
+}
+
 /* Forms */
 .form-group {
   display: flex;
