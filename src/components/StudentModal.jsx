@@ -55,8 +55,8 @@ const StudentModal = ({ isOpen, onClose, student }) => {
     <div className="modal-overlay">
       <div className="modal-content">
         <div className="modal-header">
-          <h2>{student ? 'Edit Student' : 'Add New Student'}</h2>
-          <button className="close-btn" onClick={onClose}>&times;</button>
+          <h2 style={{ paddingRight: '0.5rem', lineHeight: 1.2 }}>{student ? 'Edit Student' : 'Add New Student'}</h2>
+          <button className="close-btn" style={{ flexShrink: 0 }} onClick={onClose}>&times;</button>
         </div>
         <form onSubmit={handleSubmit}>
           <div className="form-group">

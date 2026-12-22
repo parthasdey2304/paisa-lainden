@@ -417,7 +417,108 @@ tbody tr:hover {
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 50;
+  z-index: 1050;
+  padding: 0.75rem;
+}
+
+.payment-summary-box {
+  background: var(--background);
+  border: var(--border-width) solid var(--border);
+  box-shadow: 3px 3px 0px 0px var(--border);
+  padding: 0.9rem 1rem;
+  font-size: 0.95rem;
+}
+
+.payment-history-list {
+  list-style: none;
+  max-height: 210px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding-right: 0.25rem;
+}
+
+.payment-history-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.65rem 0.75rem;
+  border: 2px solid var(--border);
+  background: var(--background);
+}
+
+.payment-history-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.payment-history-top {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.payment-history-meta {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  margin-top: 0.15rem;
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+.payment-history-delete-btn {
+  width: auto !important;
+  flex-shrink: 0;
+  white-space: nowrap;
+  padding: 0.4rem 0.75rem !important;
+  font-size: 0.75rem !important;
+  color: #ffffff !important;
+  box-shadow: 2px 2px 0px 0px var(--border) !important;
+}
+
+/* Mobile-only collapsible hamburger nav */
+.mobile-drawer-nav {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .desktop-only-nav {
+    display: none !important;
+  }
+
+  .mobile-drawer-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    width: 100%;
+    padding-top: 0.5rem;
+    border-top: 3px solid var(--border);
+    animation: liveRowFadeIn 0.18s ease-out;
+  }
+
+  .mobile-drawer-nav a {
+    display: block;
+    width: 100%;
+    text-decoration: none;
+    text-align: center;
+    font-weight: 800;
+    font-size: 0.95rem;
+    text-transform: uppercase;
+    padding: 0.7rem 1rem;
+    color: var(--text-main);
+    background: var(--surface);
+    border: var(--border-width) solid var(--border);
+    box-shadow: 3px 3px 0px 0px var(--border);
+  }
+
+  .mobile-drawer-nav a.active {
+    background: var(--warning);
+    color: #000000;
+  }
 }
 
 .modal-content {

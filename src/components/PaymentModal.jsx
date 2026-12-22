@@ -1,9 +1,10 @@
-import React, { useState, useContext } from 'react';
+import React, { useState, useContext, useRef } from 'react';
 import { StudentContext } from '../context/StudentContext';
 import ConfirmModal from './ConfirmModal';
 
 const PaymentModal = ({ isOpen, onClose, student }) => {
   const { addPayment, deletePayment, currentMonthKey } = useContext(StudentContext);
+  const dateInputRef = useRef(null);
   const [selectedMonthKey, setSelectedMonthKey] = useState(currentMonthKey);
   const [amount, setAmount] = useState('');
   const getLocalDateString = () => {
@@ -14,6 +15,20 @@ const PaymentModal = ({ isOpen, onClose, student }) => {
   const [date, setDate] = useState(getLocalDateString);
   const [paymentMethod, setPaymentMethod] = useState('online');
   const [paymentToDelete, setPaymentToDelete] = useState(null);
+
+  const openDatePicker = () => {
+    const input = dateInputRef.current;
+    if (!input) return;
+    if (typeof input.showPicker === 'function') {
+      try {
+        input.showPicker();
+        return;
+      } catch {
+        // Fallback to focus
+      }
+    }
+    input.focus();
+  };
 
   const formatMonthKey = (key) => {
     if (!key) return '';
@@ -46,22 +61,22 @@ const PaymentModal = ({ isOpen, onClose, student }) => {
     <div className="modal-overlay">
       <div className="modal-content">
         <div className="modal-header">
-          <h2>Record Payment for {student.name}</h2>
-          <button className="close-btn" onClick={onClose}>&times;</button>
+          <h2 style={{ paddingRight: '0.5rem', lineHeight: 1.2 }}>Record Payment for {student.name}</h2>
+          <button className="close-btn" style={{ flexShrink: 0 }} onClick={onClose}>&times;</button>
         </div>
 
-        <div className="mb-4 p-4" style={{ background: 'var(--background)', borderRadius: '0.5rem', border: '1px solid var(--border)' }}>
-          <div className="flex justify-between mb-2">
+        <div className="payment-summary-box mb-4">
+          <div className="flex justify-between" style={{ marginBottom: '0.45rem' }}>
             <span className="text-muted">Monthly Fee:</span>
-            <strong>₹{student.monthlyFee}</strong>
+            <strong style={{ fontVariantNumeric: 'tabular-nums' }}>₹{student.monthlyFee}</strong>
           </div>
-          <div className="flex justify-between mb-2">
+          <div className="flex justify-between" style={{ marginBottom: '0.45rem' }}>
             <span className="text-muted">Paid for Selected Month:</span>
-            <strong style={{ color: 'var(--success)' }}>₹{getPaidThisMonth()}</strong>
+            <strong style={{ color: 'var(--success)', fontVariantNumeric: 'tabular-nums' }}>₹{getPaidThisMonth()}</strong>
           </div>
-          <div className="flex justify-between pt-2" style={{ borderTop: '1px solid var(--border)' }}>
+          <div className="flex justify-between" style={{ paddingTop: '0.55rem', borderTop: '2px solid var(--border)' }}>
             <span className="text-muted">Pending Balance:</span>
-            <strong style={{ color: 'var(--danger)' }}>₹{pendingAmount}</strong>
+            <strong style={{ color: 'var(--danger)', fontVariantNumeric: 'tabular-nums' }}>₹{pendingAmount}</strong>
           </div>
         </div>
 
@@ -97,14 +112,37 @@ const PaymentModal = ({ isOpen, onClose, student }) => {
             />
           </div>
           <div className="form-group">
-            <label>Payment Date</label>
-            <input 
-              type="date" 
-              className="form-control" 
-              value={date} 
-              onChange={(e) => setDate(e.target.value)} 
-              required 
-            />
+            <label htmlFor="payment-date-input">Payment Date</label>
+            <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'stretch' }}>
+              <input 
+                ref={dateInputRef}
+                id="payment-date-input"
+                type="date" 
+                className="form-control" 
+                value={date} 
+                onChange={(e) => setDate(e.target.value)} 
+                onClick={openDatePicker}
+                required 
+                style={{ flex: 1, minWidth: 0, cursor: 'pointer' }}
+              />
+              <button
+                type="button"
+                className="btn"
+                onClick={openDatePicker}
+                title="Pick a date"
+                aria-label="Open calendar date picker"
+                style={{
+                  width: 'auto',
+                  padding: '0.5rem 0.9rem',
+                  background: 'var(--warning)',
+                  color: '#000000',
+                  boxShadow: '3px 3px 0px 0px var(--border)',
+                  flexShrink: 0
+                }}
+              >
+                📅
+              </button>
+            </div>
           </div>
           <div className="form-group">
             <label>Payment Method</label>
@@ -123,22 +161,23 @@ const PaymentModal = ({ isOpen, onClose, student }) => {
         </form>
 
         {student.payments.length > 0 && (
-          <div className="mt-4 pt-4" style={{ borderTop: '1px solid var(--border)' }}>
-            <h3 style={{ fontSize: '1rem', marginBottom: '1rem' }}>Payment History</h3>
-            <ul style={{ listStyle: 'none', maxHeight: '150px', overflowY: 'auto' }}>
+          <div className="mt-4" style={{ paddingTop: '1rem', borderTop: '2px solid var(--border)' }}>
+            <h3 style={{ fontSize: '1rem', textTransform: 'uppercase', marginBottom: '0.75rem' }}>Payment History</h3>
+            <ul className="payment-history-list">
               {[...student.payments].reverse().map(p => (
-                <li key={p.id} className="flex justify-between items-center" style={{ padding: '0.5rem 0', borderBottom: '1px solid var(--border)' }}>
-                  <div>
-                    <span style={{ marginRight: '1rem' }}>{new Date(p.date).toLocaleDateString()}</span>
-                    <strong>₹{p.amount}</strong>
-                    <span style={{ marginLeft: '1rem', fontSize: '0.8rem', color: 'var(--muted)' }}>
-                      (For: {formatMonthKey(p.monthKey)}) ({p.paymentMethod || p.payment_method || 'online'})
-                    </span>
+                <li key={p.id} className="payment-history-item">
+                  <div className="payment-history-info">
+                    <div className="payment-history-top">
+                      <span>{new Date(p.date).toLocaleDateString()}</span>
+                      <strong>₹{p.amount}</strong>
+                    </div>
+                    <div className="payment-history-meta">
+                      For: {formatMonthKey(p.monthKey)} • {p.paymentMethod || p.payment_method || 'online'}
+                    </div>
                   </div>
                   <button 
                     type="button" 
-                    className="btn btn-secondary" 
-                    style={{ padding: '0.2rem 0.5rem', fontSize: '0.8rem', background: 'var(--danger)', color: 'white', border: 'none' }}
+                    className="btn btn-danger payment-history-delete-btn"
                     onClick={() => setPaymentToDelete(p.id)}
                   >
                     Delete
