@@ -2,17 +2,48 @@ name: Keep Supabase Alive
 
 on:
   schedule:
-    # Runs at 00:00 UTC every 3 days (well within the 7-day limit)
-    - cron: '0 0 */3 * *'
+    # Runs daily at 03:00 UTC (well within Supabase's 7-day auto-pause limit)
+    - cron: '0 3 * * *'
   workflow_dispatch: # Allows manual trigger from the GitHub Actions tab
 
 jobs:
   ping-supabase:
     runs-on: ubuntu-latest
+    timeout-minutes: 2
     steps:
-      - name: Ping Supabase REST API
+      - name: Query Supabase Database
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
-          curl -s -o /dev/null -w "%{http_code}" \
-            -X GET "${{ secrets.SUPABASE_URL }}/rest/v1/" \
-            -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}" \
-            -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY }}"
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::SUPABASE_URL or SUPABASE_ANON_KEY secret is missing."
+            exit 1
+          fi
+
+          BASE_URL="${SUPABASE_URL%/}"
+          HTTP_CODE=$(curl -sS --retry 2 --retry-delay 5 --max-time 20 \
+            -o /tmp/supabase_resp.txt -w "%{http_code}" \
+            -X GET "${BASE_URL}/rest/v1/students?select=id&limit=1" \
+            -H "apikey: ${SUPABASE_ANON_KEY}" \
+            -H "Authorization: Bearer ${SUPABASE_ANON_KEY}") || CURL_EXIT=$?
+
+          CURL_EXIT="${CURL_EXIT:-0}"
+          echo "HTTP status: ${HTTP_CODE} (curl exit: ${CURL_EXIT})"
+
+          if [ "$CURL_EXIT" -eq 6 ]; then
+            echo "::error::DNS lookup failed for Supabase host. Your Supabase project is likely paused — restore/resume it once in the Supabase dashboard."
+            exit 6
+          fi
+
+          if [ "$CURL_EXIT" -ne 0 ]; then
+            echo "::error::Network error while pinging Supabase (curl exit ${CURL_EXIT})."
+            exit "$CURL_EXIT"
+          fi
+
+          if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 300 ]; then
+            echo "::error::Supabase keep-alive query failed with HTTP ${HTTP_CODE}."
+            exit 1
+          fi
+
+          echo "Supabase keep-alive succeeded (real DB query returned HTTP ${HTTP_CODE})."
