@@ -166,29 +166,31 @@ function ExpensesPage() {
             ))}
           </div>
 
-          {/* Period Navigator */}
-          <div className="expenses-period-nav">
-            <button
-              type="button"
-              className="expenses-nav-arrow"
-              onClick={() => shiftPeriod(-1)}
-              aria-label={`Previous ${viewMode}`}
-            >
-              ‹
-            </button>
-            <div className="expenses-period-label">
-              <span>{periodInfo.label}</span>
-              {periodInfo.badge && <span className="month-picker__badge">{periodInfo.badge}</span>}
+          {/* Period Navigator — only shown for Day / Week (Month uses the Top Navbar picker) */}
+          {viewMode !== 'month' && (
+            <div className="expenses-period-nav">
+              <button
+                type="button"
+                className="expenses-nav-arrow"
+                onClick={() => shiftPeriod(-1)}
+                aria-label={`Previous ${viewMode}`}
+              >
+                ‹
+              </button>
+              <div className="expenses-period-label">
+                <span>{periodInfo.label}</span>
+                {periodInfo.badge && <span className="month-picker__badge">{periodInfo.badge}</span>}
+              </div>
+              <button
+                type="button"
+                className="expenses-nav-arrow"
+                onClick={() => shiftPeriod(1)}
+                aria-label={`Next ${viewMode}`}
+              >
+                ›
+              </button>
             </div>
-            <button
-              type="button"
-              className="expenses-nav-arrow"
-              onClick={() => shiftPeriod(1)}
-              aria-label={`Next ${viewMode}`}
-            >
-              ›
-            </button>
-          </div>
+          )}
         </div>
 
         {/* KPI Summary Row */}
