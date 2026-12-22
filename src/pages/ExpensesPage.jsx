@@ -1,4 +1,4 @@
-import React, { useContext, useMemo, useState } from 'react';
+import React, { useContext, useEffect, useMemo, useState } from 'react';
 import { StudentContext } from '../context/StudentContext';
 import ExpenseModal from '../components/ExpenseModal';
 import ConfirmModal from '../components/ConfirmModal';
@@ -55,11 +55,34 @@ function ExpensesPage() {
 
   const todayKey = useMemo(() => toDateKey(new Date()), []);
 
+  // Keep Day/Week anchorDate synced whenever the top navbar's selectedMonth changes
+  useEffect(() => {
+    const anchorMonthKey = `${anchorDate.getFullYear()}-${String(anchorDate.getMonth() + 1).padStart(2, '0')}`;
+    if (anchorMonthKey === selectedMonth) return;
+
+    if (selectedMonth === currentMonthKey) {
+      const now = new Date();
+      setAnchorDate(new Date(now.getFullYear(), now.getMonth(), now.getDate()));
+      return;
+    }
+
+    const [y, m] = selectedMonth.split('-').map(Number);
+    const maxDay = new Date(y, m, 0).getDate();
+    const clampedDay = Math.min(anchorDate.getDate(), maxDay);
+    setAnchorDate(new Date(y, m - 1, clampedDay));
+  }, [selectedMonth, currentMonthKey]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const shiftPeriod = (delta) => {
     if (viewMode === 'day') {
-      setAnchorDate(prev => new Date(prev.getFullYear(), prev.getMonth(), prev.getDate() + delta));
+      const next = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), anchorDate.getDate() + delta);
+      setAnchorDate(next);
+      const nextMonthKey = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`;
+      if (nextMonthKey !== selectedMonth) setSelectedMonth(nextMonthKey);
     } else if (viewMode === 'week') {
-      setAnchorDate(prev => new Date(prev.getFullYear(), prev.getMonth(), prev.getDate() + delta * 7));
+      const next = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), anchorDate.getDate() + delta * 7);
+      setAnchorDate(next);
+      const nextMonthKey = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`;
+      if (nextMonthKey !== selectedMonth) setSelectedMonth(nextMonthKey);
     } else {
       const [y, m] = selectedMonth.split('-').map(Number);
       const next = new Date(y, m - 1 + delta, 1);
