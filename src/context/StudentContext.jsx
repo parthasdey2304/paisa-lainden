@@ -259,14 +259,9 @@ export const StudentProvider = ({ children }) => {
     try {
       createdExpense = await createFirebaseExpense(amount, description, date, monthKey);
     } catch (error) {
-      console.warn('Error adding expense to Firestore. Saving locally instead:', error);
-      createdExpense = {
-        id: Date.now().toString(),
-        amount: Number(amount),
-        description,
-        expense_date: date,
-        month_key: monthKey
-      };
+      console.error('Error adding expense to Firestore:', error);
+      alert('Failed to save expense to the cloud database. Please check your internet connection and try again.');
+      return false;
     }
 
     setExpenses(prev => {
@@ -274,13 +269,16 @@ export const StudentProvider = ({ children }) => {
       localStorage.setItem('student-manager-expenses', JSON.stringify(updated));
       return updated;
     });
+    return true;
   };
 
   const deleteExpense = async (expenseId) => {
     try {
       await removeFirebaseExpense(expenseId);
     } catch (error) {
-      console.warn('Error deleting expense from Firestore. Deleting locally instead:', error);
+      console.error('Error deleting expense from Firestore:', error);
+      alert('Failed to delete expense from the cloud database. Please check your internet connection and try again.');
+      return false;
     }
 
     setExpenses(prev => {
@@ -288,6 +286,7 @@ export const StudentProvider = ({ children }) => {
       localStorage.setItem('student-manager-expenses', JSON.stringify(updated));
       return updated;
     });
+    return true;
   };
 
   // Helper metrics for dashboard & reporting

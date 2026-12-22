@@ -95,16 +95,18 @@ function ExpensesPage() {
     };
   }, [viewMode, anchorDate, selectedMonth, currentMonthKey, todayKey]);
 
-  const filteredExpenses = useMemo(() => {
-    const normalized = expenses.map((e) => {
+  const normalizedExpenses = useMemo(() => {
+    return expenses.map((e) => {
       const rawDate = e.expense_date || e.date || '';
       const d = parseLocalDate(rawDate);
       const dateKey = d ? toDateKey(d) : '';
       const monthKey = e.month_key || e.monthKey || (dateKey ? dateKey.slice(0, 7) : '');
       return { ...e, _rawDate: rawDate, _dateKey: dateKey, _monthKey: monthKey };
     });
+  }, [expenses]);
 
-    return normalized
+  const filteredExpenses = useMemo(() => {
+    return normalizedExpenses
       .filter((e) => {
         if (viewMode === 'day') {
           return e._dateKey === periodInfo.key;
@@ -119,10 +121,42 @@ function ExpensesPage() {
         return e._monthKey === periodInfo.monthKey;
       })
       .sort((a, b) => (b._dateKey || '').localeCompare(a._dateKey || ''));
-  }, [expenses, viewMode, periodInfo]);
+  }, [normalizedExpenses, viewMode, periodInfo]);
+
+  const previousPeriodStats = useMemo(() => {
+    let matches;
+    let label;
+
+    if (viewMode === 'day') {
+      const prevDay = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), anchorDate.getDate() - 1);
+      const prevKey = toDateKey(prevDay);
+      matches = normalizedExpenses.filter((e) => e._dateKey === prevKey);
+      label = "Last Day's Spend";
+    } else if (viewMode === 'week') {
+      const prevAnchor = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), anchorDate.getDate() - 7);
+      const { start, end } = getWeekBounds(prevAnchor);
+      const startKey = toDateKey(start);
+      const endKey = toDateKey(end);
+      matches = normalizedExpenses.filter((e) => e._dateKey >= startKey && e._dateKey <= endKey);
+      label = "Last Week's Spend";
+    } else {
+      const [y, m] = selectedMonth.split('-').map(Number);
+      const prevMonthDate = new Date(y, m - 2, 1);
+      const prevMonthKey = `${prevMonthDate.getFullYear()}-${String(prevMonthDate.getMonth() + 1).padStart(2, '0')}`;
+      matches = normalizedExpenses.filter((e) => {
+        if (e._dateKey) {
+          return e._dateKey.slice(0, 7) === prevMonthKey;
+        }
+        return e._monthKey === prevMonthKey;
+      });
+      label = "Last Month's Spend";
+    }
+
+    const total = matches.reduce((sum, e) => sum + Number(e.amount || 0), 0);
+    return { label, total, count: matches.length };
+  }, [normalizedExpenses, viewMode, anchorDate, selectedMonth]);
 
   const periodTotal = filteredExpenses.reduce((sum, e) => sum + Number(e.amount || 0), 0);
-  const allTimeTotal = expenses.reduce((sum, e) => sum + Number(e.amount || 0), 0);
 
   const handleDelete = (expense) => {
     setExpenseToDelete(expense);
@@ -205,9 +239,9 @@ function ExpensesPage() {
             </span>
           </div>
           <div className="expenses-kpi-card">
-            <span className="expenses-kpi-label">All Time Total</span>
-            <span className="expenses-kpi-value">₹{allTimeTotal}</span>
-            <span className="expenses-kpi-sub">{expenses.length} recorded</span>
+            <span className="expenses-kpi-label">{previousPeriodStats.label}</span>
+            <span className="expenses-kpi-value">₹{previousPeriodStats.total}</span>
+            <span className="expenses-kpi-sub">{previousPeriodStats.count} recorded</span>
           </div>
         </div>
       </div>
