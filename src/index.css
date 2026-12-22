@@ -1063,6 +1063,53 @@ tbody tr:hover {
   opacity: 0.8;
 }
 
+.expense-title-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.expense-edit-pen-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  background: var(--success);
+  color: #000000;
+  border: var(--border-width) solid var(--border);
+  box-shadow: 3px 3px 0px 0px var(--border);
+  border-radius: 0;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.1s, box-shadow 0.1s, background 0.15s;
+}
+
+.expense-edit-pen-btn:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0px 0px var(--border);
+}
+
+.expense-edit-pen-btn:active {
+  transform: translate(3px, 3px);
+  box-shadow: 0px 0px 0px 0px var(--border);
+}
+
+.expense-mobile-card {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+
+.expense-mobile-card.expense-card-pressing {
+  transform: scale(0.985) translate(2px, 2px);
+  box-shadow: 1px 1px 0px 0px var(--border);
+  background: var(--warning);
+  color: #000000;
+}
+
 @media (max-width: 768px) {
   .desktop-table-only {
     display: none !important;

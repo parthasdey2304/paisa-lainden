@@ -469,6 +469,21 @@ export const addExpense = async (amount, description, date, monthKey, category =
 };
 
 /**
+ * Update an existing expense record with schema validation.
+ */
+export const editExpense = async (expenseId, amount, description, date, monthKey, category = 'General') => {
+  if (!expenseId) throw new Error('Expense ID is required.');
+  const sanitized = validateExpensePayload(amount, description, date, monthKey, category);
+  const expenseUpdate = {
+    ...sanitized,
+    updated_at: new Date().toISOString()
+  };
+
+  await updateDoc(doc(db, 'expenses', expenseId), expenseUpdate);
+  return { id: expenseId, ...expenseUpdate };
+};
+
+/**
  * Delete an expense record.
  */
 export const deleteExpense = async (expenseId) => {

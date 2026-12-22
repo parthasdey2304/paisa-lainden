@@ -14,6 +14,7 @@ import {
   addPayment as recordFirebasePayment,
   deletePayment as removeFirebasePayment,
   addExpense as createFirebaseExpense,
+  editExpense as updateFirebaseExpense,
   deleteExpense as removeFirebaseExpense,
   normalizePayment
 } from '../services/firebaseService.js';
@@ -359,6 +360,24 @@ export const StudentProvider = ({ children }) => {
     return true;
   };
 
+  const editExpense = async (expenseId, amount, description, date, monthKey) => {
+    let updatedExpense;
+    try {
+      updatedExpense = await updateFirebaseExpense(expenseId, amount, description, date, monthKey);
+    } catch (error) {
+      console.error('Error updating expense in Firestore:', error);
+      alert('Failed to update expense in the cloud database. Please check your internet connection and try again.');
+      return false;
+    }
+
+    setExpenses(prev => {
+      const updated = prev.map(e => (e.id === expenseId ? { ...e, ...updatedExpense } : e));
+      localStorage.setItem('student-manager-expenses', JSON.stringify(updated));
+      return updated;
+    });
+    return true;
+  };
+
   const deleteExpense = async (expenseId) => {
     try {
       await removeFirebaseExpense(expenseId);
@@ -416,6 +435,7 @@ export const StudentProvider = ({ children }) => {
       addPayment,
       deletePayment,
       addExpense,
+      editExpense,
       deleteExpense,
       totalStudents,
       totalExpectedFees,

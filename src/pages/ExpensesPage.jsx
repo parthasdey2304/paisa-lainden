@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useMemo, useState } from 'react';
+import React, { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { StudentContext } from '../context/StudentContext';
 import ExpenseModal from '../components/ExpenseModal';
 import ConfirmModal from '../components/ConfirmModal';
@@ -44,7 +44,10 @@ const getWeekBounds = (dateObj) => {
 
 function ExpensesPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingExpense, setEditingExpense] = useState(null);
+  const [pressingExpenseId, setPressingExpenseId] = useState(null);
   const [expenseToDelete, setExpenseToDelete] = useState(null);
+  const longPressTimerRef = useRef(null);
   const [viewMode, setViewMode] = useState('day'); // 'day' | 'week' | 'month'
   const [anchorDate, setAnchorDate] = useState(() => {
     const now = new Date();
@@ -185,6 +188,50 @@ function ExpensesPage() {
     setExpenseToDelete(expense);
   };
 
+  const handleOpenCreate = () => {
+    setEditingExpense(null);
+    setIsModalOpen(true);
+  };
+
+  const handleEditExpense = (expense) => {
+    setEditingExpense(expense);
+    setIsModalOpen(true);
+  };
+
+  const clearLongPress = () => {
+    if (longPressTimerRef.current) {
+      clearTimeout(longPressTimerRef.current);
+      longPressTimerRef.current = null;
+    }
+    setPressingExpenseId(null);
+  };
+
+  const startLongPress = (expense, event) => {
+    if (event.target.closest('button')) return;
+    clearLongPress();
+    setPressingExpenseId(expense.id);
+    longPressTimerRef.current = setTimeout(() => {
+      setPressingExpenseId(null);
+      longPressTimerRef.current = null;
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        try {
+          navigator.vibrate(25);
+        } catch {
+          // ignore vibrate errors
+        }
+      }
+      handleEditExpense(expense);
+    }, 500);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (longPressTimerRef.current) {
+        clearTimeout(longPressTimerRef.current);
+      }
+    };
+  }, []);
+
   const emptyMessage =
     viewMode === 'day'
       ? `No expenses recorded on ${periodInfo.label}.`
@@ -200,7 +247,7 @@ function ExpensesPage() {
           <h2 style={{ textTransform: 'uppercase', fontSize: '1.5rem', fontWeight: 800, margin: 0 }}>Expenses</h2>
           <button
             className="btn btn-primary expenses-record-btn"
-            onClick={() => setIsModalOpen(true)}
+            onClick={handleOpenCreate}
           >
             + Record Expense
           </button>
@@ -291,7 +338,34 @@ function ExpensesPage() {
             <tbody>
               {filteredExpenses.map(expense => (
                 <tr key={expense.id}>
-                  <td style={{ textAlign: 'left', fontWeight: 700 }}>{expense.description}</td>
+                  <td style={{ textAlign: 'left', fontWeight: 700 }}>
+                    <div className="expense-title-cell">
+                      <button
+                        type="button"
+                        className="expense-edit-pen-btn"
+                        onClick={() => handleEditExpense(expense)}
+                        title={`Edit ${expense.description}`}
+                        aria-label={`Edit ${expense.description}`}
+                      >
+                        <svg
+                          xmlns="http://www.w3.org/2000/svg"
+                          width="15"
+                          height="15"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.8"
+                          strokeLinecap="square"
+                          strokeLinejoin="miter"
+                          aria-hidden="true"
+                        >
+                          <path d="M12 20h9" />
+                          <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+                        </svg>
+                      </button>
+                      <span>{expense.description}</span>
+                    </div>
+                  </td>
                   <td style={{ color: 'var(--danger)', fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>-₹{expense.amount}</td>
                   <td style={{ fontWeight: 600 }}>{formatDisplayDate(expense._rawDate)}</td>
                   <td>
@@ -322,7 +396,21 @@ function ExpensesPage() {
           </div>
         ) : (
           filteredExpenses.map(expense => (
-            <div key={expense.id} className="mobile-entity-card">
+            <div
+              key={expense.id}
+              className={`mobile-entity-card expense-mobile-card ${pressingExpenseId === expense.id ? 'expense-card-pressing' : ''}`}
+              onTouchStart={(e) => startLongPress(expense, e)}
+              onTouchEnd={clearLongPress}
+              onTouchMove={clearLongPress}
+              onTouchCancel={clearLongPress}
+              onMouseDown={(e) => startLongPress(expense, e)}
+              onMouseUp={clearLongPress}
+              onMouseLeave={clearLongPress}
+              onContextMenu={(e) => {
+                if (!e.target.closest('button')) e.preventDefault();
+              }}
+              title="Press and hold to edit"
+            >
               <div className="mobile-entity-card__top">
                 <div className="mobile-entity-card__title" style={{ flex: 1, minWidth: 0 }}>
                   {expense.description}
@@ -349,7 +437,11 @@ function ExpensesPage() {
 
       <ExpenseModal
         isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
+        expense={editingExpense}
+        onClose={() => {
+          setIsModalOpen(false);
+          setEditingExpense(null);
+        }}
       />
       <ConfirmModal
         isOpen={!!expenseToDelete}
