@@ -16,10 +16,8 @@ function ExpenseModal({ isOpen, onClose }) {
     e.preventDefault();
     if (!amount || !description) return;
 
-    // Use selectedMonth as the monthKey by default so expenses match the dashboard view
-    // if the user wants them to correspond. Or we can just extract it from date.
-    // Let's use the selectedMonth so they apply to the current active month on the dashboard.
-    addExpense(amount, description, date, selectedMonth);
+    const expenseMonthKey = date ? date.slice(0, 7) : selectedMonth;
+    addExpense(amount, description, date, expenseMonthKey);
 
     setAmount('');
     setDescription('');

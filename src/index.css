@@ -818,6 +818,131 @@ tbody tr:hover {
   display: none;
 }
 
+/* Expenses Page Shared & Responsive Neo-Brutalist Controls */
+.expenses-header-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: 100%;
+}
+.expenses-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  gap: 1rem;
+}
+.expenses-record-btn {
+  padding: 0.55rem 1.1rem;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+.expenses-filter-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.expenses-mode-toggle {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border: var(--border-width) solid var(--border);
+  box-shadow: 4px 4px 0px 0px var(--border);
+  background: var(--surface);
+  min-width: 260px;
+}
+.expenses-mode-btn {
+  border: none;
+  border-right: var(--border-width) solid var(--border);
+  background: var(--surface);
+  color: var(--text-main);
+  padding: 0.55rem 1rem;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.expenses-mode-btn:last-child {
+  border-right: none;
+}
+.expenses-mode-btn.active {
+  background: var(--warning);
+  color: #000000;
+}
+.expenses-period-nav {
+  display: flex;
+  align-items: center;
+  border: var(--border-width) solid var(--border);
+  box-shadow: 4px 4px 0px 0px var(--border);
+  background: var(--surface);
+}
+.expenses-nav-arrow {
+  background: var(--surface);
+  color: var(--text-main);
+  border: none;
+  font-size: 1.4rem;
+  font-weight: 700;
+  padding: 0.35rem 0.85rem;
+  cursor: pointer;
+  font-family: inherit;
+}
+.expenses-nav-arrow:hover {
+  background: var(--warning);
+  color: #000000;
+}
+.expenses-period-label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.45rem 1rem;
+  border-left: var(--border-width) solid var(--border);
+  border-right: var(--border-width) solid var(--border);
+  font-weight: 800;
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.expenses-kpi-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  width: 100%;
+}
+.expenses-kpi-card {
+  border: var(--border-width) solid var(--border);
+  box-shadow: 4px 4px 0px 0px var(--border);
+  padding: 0.85rem 1rem;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.expenses-kpi-card.is-month {
+  background: var(--warning);
+  color: #000000;
+}
+.expenses-kpi-label {
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.expenses-kpi-value {
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.expenses-kpi-sub {
+  font-size: 0.75rem;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
 @media (max-width: 768px) {
   .desktop-table-only {
     display: none !important;
@@ -1114,6 +1239,32 @@ tbody tr:hover {
     font-size: 0.78rem !important;
     box-shadow: 3px 3px 0px 0px var(--border);
     white-space: nowrap;
+  }
+  .expenses-filter-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.65rem;
+  }
+  .expenses-mode-toggle {
+    width: 100%;
+    min-width: 0;
+    box-shadow: 3px 3px 0px 0px var(--border);
+  }
+  .expenses-mode-btn {
+    padding: 0.55rem 0.5rem;
+    font-size: 0.8rem;
+  }
+  .expenses-period-nav {
+    width: 100%;
+    box-shadow: 3px 3px 0px 0px var(--border);
+  }
+  .expenses-period-label {
+    flex: 1;
+    padding: 0.45rem 0.5rem;
+    font-size: 0.82rem;
+  }
+  .expenses-nav-arrow {
+    padding: 0.35rem 0.75rem;
   }
   .expenses-kpi-row {
     display: grid !important;

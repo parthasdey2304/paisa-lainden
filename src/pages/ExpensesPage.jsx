@@ -1,106 +1,245 @@
-import React, { useContext, useState } from 'react';
+import React, { useContext, useMemo, useState } from 'react';
 import { StudentContext } from '../context/StudentContext';
 import ExpenseModal from '../components/ExpenseModal';
 import ConfirmModal from '../components/ConfirmModal';
 
+const MONTH_SHORT = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+const MONTH_FULL = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December'
+];
+
+const toDateKey = (d) => {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+};
+
+const parseLocalDate = (raw) => {
+  if (!raw || typeof raw !== 'string') return null;
+  const part = raw.slice(0, 10);
+  const match = part.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (match) {
+    return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  }
+  const fallback = new Date(raw);
+  return isNaN(fallback.getTime()) ? null : fallback;
+};
+
+const formatDisplayDate = (raw) => {
+  const d = parseLocalDate(raw);
+  if (!d) return raw || 'N/A';
+  return `${String(d.getDate()).padStart(2, '0')} ${MONTH_SHORT[d.getMonth()]} ${d.getFullYear()}`;
+};
+
+const getWeekBounds = (dateObj) => {
+  const start = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+  const dayOfWeek = start.getDay();
+  const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+  start.setDate(start.getDate() + diffToMonday);
+  const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 6);
+  return { start, end };
+};
+
 function ExpensesPage() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [expenseToDelete, setExpenseToDelete] = useState(null);
-  const { expenses, deleteExpense, selectedMonth } = useContext(StudentContext);
+  const [viewMode, setViewMode] = useState('month'); // 'day' | 'week' | 'month'
+  const [anchorDate, setAnchorDate] = useState(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  });
 
-  // Optionally filter by selectedMonth if we want this page to be monthly,
-  // or just show all expenses and group them by month.
-  // The user said "a list of all the expenses that I have made", so let's show all,
-  // but maybe sort by date descending.
-  const sortedExpenses = [...expenses].sort((a, b) => new Date(b.expense_date) - new Date(a.expense_date));
+  const { expenses, deleteExpense, selectedMonth, setSelectedMonth, currentMonthKey } = useContext(StudentContext);
 
-  const totalExpenses = expenses.reduce((sum, e) => sum + Number(e.amount), 0);
-  const thisMonthExpenses = expenses
-    .filter(e => e.month_key === selectedMonth)
-    .reduce((sum, e) => sum + Number(e.amount), 0);
+  const todayKey = useMemo(() => toDateKey(new Date()), []);
+
+  const shiftPeriod = (delta) => {
+    if (viewMode === 'day') {
+      setAnchorDate(prev => new Date(prev.getFullYear(), prev.getMonth(), prev.getDate() + delta));
+    } else if (viewMode === 'week') {
+      setAnchorDate(prev => new Date(prev.getFullYear(), prev.getMonth(), prev.getDate() + delta * 7));
+    } else {
+      const [y, m] = selectedMonth.split('-').map(Number);
+      const next = new Date(y, m - 1 + delta, 1);
+      setSelectedMonth(`${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`);
+    }
+  };
+
+  const periodInfo = useMemo(() => {
+    if (viewMode === 'day') {
+      const key = toDateKey(anchorDate);
+      return {
+        label: `${anchorDate.getDate()} ${MONTH_SHORT[anchorDate.getMonth()]} ${anchorDate.getFullYear()}`,
+        badge: key === todayKey ? 'TODAY' : null,
+        key
+      };
+    }
+    if (viewMode === 'week') {
+      const { start, end } = getWeekBounds(anchorDate);
+      const startKey = toDateKey(start);
+      const endKey = toDateKey(end);
+      const sameMonth = start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear();
+      const label = sameMonth
+        ? `${start.getDate()} – ${end.getDate()} ${MONTH_SHORT[end.getMonth()]} ${end.getFullYear()}`
+        : `${start.getDate()} ${MONTH_SHORT[start.getMonth()]} – ${end.getDate()} ${MONTH_SHORT[end.getMonth()]} ${end.getFullYear()}`;
+      const isThisWeek = todayKey >= startKey && todayKey <= endKey;
+      return { label, badge: isThisWeek ? 'THIS WEEK' : null, startKey, endKey };
+    }
+    const [y, m] = selectedMonth.split('-').map(Number);
+    return {
+      label: `${MONTH_FULL[m - 1].toUpperCase()} ${y}`,
+      badge: selectedMonth === currentMonthKey ? 'NOW' : null,
+      monthKey: selectedMonth
+    };
+  }, [viewMode, anchorDate, selectedMonth, currentMonthKey, todayKey]);
+
+  const filteredExpenses = useMemo(() => {
+    const normalized = expenses.map((e) => {
+      const rawDate = e.expense_date || e.date || '';
+      const d = parseLocalDate(rawDate);
+      const dateKey = d ? toDateKey(d) : '';
+      const monthKey = e.month_key || e.monthKey || (dateKey ? dateKey.slice(0, 7) : '');
+      return { ...e, _rawDate: rawDate, _dateKey: dateKey, _monthKey: monthKey };
+    });
+
+    return normalized
+      .filter((e) => {
+        if (viewMode === 'day') {
+          return e._dateKey === periodInfo.key;
+        }
+        if (viewMode === 'week') {
+          return e._dateKey >= periodInfo.startKey && e._dateKey <= periodInfo.endKey;
+        }
+        // Month view: match actual expense date's month first, fallback to stored month_key if date missing
+        if (e._dateKey) {
+          return e._dateKey.slice(0, 7) === periodInfo.monthKey;
+        }
+        return e._monthKey === periodInfo.monthKey;
+      })
+      .sort((a, b) => (b._dateKey || '').localeCompare(a._dateKey || ''));
+  }, [expenses, viewMode, periodInfo]);
+
+  const periodTotal = filteredExpenses.reduce((sum, e) => sum + Number(e.amount || 0), 0);
+  const allTimeTotal = expenses.reduce((sum, e) => sum + Number(e.amount || 0), 0);
 
   const handleDelete = (expense) => {
     setExpenseToDelete(expense);
   };
 
-  return (
-    <div className="card dashboard-layout" style={{ flexDirection: 'column' }}>
-      {/* Desktop Header (unchanged) */}
-      <div className="desktop-table-only" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem', marginBottom: '2rem' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
-          <h2 style={{ textTransform: 'uppercase', fontSize: '1.5rem', margin: 0 }}>All Expenses</h2>
-          
-          <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
-            <button 
-              className="btn btn-primary" 
-              style={{ padding: '0.5rem 1rem', fontSize: '1rem' }}
-              onClick={() => setIsModalOpen(true)}
-            >
-              + Record Expense
-            </button>
-            <div className="badge badge-warning" style={{ fontSize: '1rem', padding: '0.5rem 1rem' }}>
-              This Month: ₹{thisMonthExpenses}
-            </div>
-            <div className="badge" style={{ fontSize: '1rem', padding: '0.5rem 1rem' }}>
-              Total: ₹{totalExpenses}
-            </div>
-          </div>
-        </div>
-      </div>
+  const emptyMessage =
+    viewMode === 'day'
+      ? `No expenses recorded on ${periodInfo.label}.`
+      : viewMode === 'week'
+      ? `No expenses recorded for ${periodInfo.label}.`
+      : `No expenses recorded in ${periodInfo.label}.`;
 
-      {/* Mobile Header & 2-col KPI Summary (<= 768px only) */}
-      <div className="mobile-cards-only expenses-header" style={{ padding: 0 }}>
+  return (
+    <div className="card dashboard-layout expenses-card" style={{ flexDirection: 'column', gap: '1.25rem' }}>
+      {/* Header Row */}
+      <div className="expenses-header-wrap">
         <div className="expenses-title-row">
-          <h2 style={{ textTransform: 'uppercase', fontSize: '1.5rem', margin: 0 }}>All Expenses</h2>
-          <button 
-            className="btn btn-primary"
+          <h2 style={{ textTransform: 'uppercase', fontSize: '1.5rem', fontWeight: 800, margin: 0 }}>Expenses</h2>
+          <button
+            className="btn btn-primary expenses-record-btn"
             onClick={() => setIsModalOpen(true)}
           >
-            + Record
+            + Record Expense
           </button>
         </div>
+
+        {/* Day / Week / Month Segmented Filter */}
+        <div className="expenses-filter-bar">
+          <div className="expenses-mode-toggle" role="tablist" aria-label="Expense time range">
+            {(['day', 'week', 'month']).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                role="tab"
+                aria-selected={viewMode === mode}
+                className={`expenses-mode-btn ${viewMode === mode ? 'active' : ''}`}
+                onClick={() => setViewMode(mode)}
+              >
+                {mode.toUpperCase()}
+              </button>
+            ))}
+          </div>
+
+          {/* Period Navigator */}
+          <div className="expenses-period-nav">
+            <button
+              type="button"
+              className="expenses-nav-arrow"
+              onClick={() => shiftPeriod(-1)}
+              aria-label={`Previous ${viewMode}`}
+            >
+              ‹
+            </button>
+            <div className="expenses-period-label">
+              <span>{periodInfo.label}</span>
+              {periodInfo.badge && <span className="month-picker__badge">{periodInfo.badge}</span>}
+            </div>
+            <button
+              type="button"
+              className="expenses-nav-arrow"
+              onClick={() => shiftPeriod(1)}
+              aria-label={`Next ${viewMode}`}
+            >
+              ›
+            </button>
+          </div>
+        </div>
+
+        {/* KPI Summary Row */}
         <div className="expenses-kpi-row">
           <div className="expenses-kpi-card is-month">
-            <span className="expenses-kpi-label">This Month</span>
-            <span className="expenses-kpi-value">₹{thisMonthExpenses}</span>
+            <span className="expenses-kpi-label">
+              {viewMode === 'day' ? 'Day Spent' : viewMode === 'week' ? 'Week Spent' : 'Month Spent'}
+            </span>
+            <span className="expenses-kpi-value">₹{periodTotal}</span>
+            <span className="expenses-kpi-sub">
+              {filteredExpenses.length} {filteredExpenses.length === 1 ? 'entry' : 'entries'}
+            </span>
           </div>
           <div className="expenses-kpi-card">
-            <span className="expenses-kpi-label">Total Expenses</span>
-            <span className="expenses-kpi-value">₹{totalExpenses}</span>
+            <span className="expenses-kpi-label">All Time Total</span>
+            <span className="expenses-kpi-value">₹{allTimeTotal}</span>
+            <span className="expenses-kpi-sub">{expenses.length} recorded</span>
           </div>
         </div>
       </div>
 
-      {/* Desktop Table (unchanged) */}
+      {/* Desktop Table */}
       <div className="table-wrapper desktop-table-only">
-        {sortedExpenses.length === 0 ? (
+        {filteredExpenses.length === 0 ? (
           <div style={{ padding: '3rem', textAlign: 'center', border: '3px solid var(--border)', background: 'var(--surface)' }}>
-            <h3>No expenses recorded yet.</h3>
-            <p>Use the + button at the bottom right to add an expense.</p>
+            <h3>{emptyMessage}</h3>
+            <p style={{ marginTop: '0.5rem', color: 'var(--text-muted)' }}>
+              Switch between Day, Week, or Month above, or tap + Record Expense to add one.
+            </p>
           </div>
         ) : (
           <table>
             <thead>
               <tr>
+                <th style={{ textAlign: 'left' }}>Title (Spent On)</th>
+                <th>Amount Spent</th>
                 <th>Date</th>
-                <th>Description</th>
-                <th>Amount (₹)</th>
-                <th>Month Applied</th>
                 <th>Actions</th>
               </tr>
             </thead>
             <tbody>
-              {sortedExpenses.map(expense => (
+              {filteredExpenses.map(expense => (
                 <tr key={expense.id}>
-                  <td>{expense.expense_date}</td>
-                  <td style={{ textAlign: 'left', fontWeight: 'bold' }}>{expense.description}</td>
-                  <td style={{ color: 'var(--danger)', fontWeight: 'bold' }}>₹{expense.amount}</td>
-                  <td>{expense.month_key}</td>
+                  <td style={{ textAlign: 'left', fontWeight: 700 }}>{expense.description}</td>
+                  <td style={{ color: 'var(--danger)', fontWeight: 800, fontVariantNumeric: 'tabular-nums' }}>-₹{expense.amount}</td>
+                  <td style={{ fontWeight: 600 }}>{formatDisplayDate(expense._rawDate)}</td>
                   <td>
-                    <button 
+                    <button
                       onClick={() => handleDelete(expense)}
                       className="btn btn-danger"
-                      style={{ padding: '0.25rem 0.5rem', fontSize: '0.8rem' }}
+                      style={{ padding: '0.35rem 0.75rem', fontSize: '0.8rem' }}
                       title="Delete Expense"
                     >
                       Delete
@@ -113,15 +252,17 @@ function ExpensesPage() {
         )}
       </div>
 
-      {/* Mobile Neo-Brutalist Expense Cards (<= 768px only) */}
+      {/* Mobile Neo-Brutalist Expense Cards */}
       <div className="mobile-cards-only" style={{ padding: 0 }}>
-        {sortedExpenses.length === 0 ? (
-          <div style={{ padding: '2rem', textAlign: 'center', border: '3px solid var(--border)', background: 'var(--surface)' }}>
-            <h3>No expenses recorded yet.</h3>
-            <p>Use the + button at the bottom right to add an expense.</p>
+        {filteredExpenses.length === 0 ? (
+          <div style={{ padding: '2rem 1rem', textAlign: 'center', border: '3px solid var(--border)', background: 'var(--surface)', boxShadow: '3px 3px 0px var(--border)' }}>
+            <h3 style={{ fontSize: '1rem', textTransform: 'uppercase' }}>{emptyMessage}</h3>
+            <p style={{ marginTop: '0.4rem', fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+              Switch Day / Week / Month above or tap + Record.
+            </p>
           </div>
         ) : (
-          sortedExpenses.map(expense => (
+          filteredExpenses.map(expense => (
             <div key={expense.id} className="mobile-entity-card">
               <div className="mobile-entity-card__top">
                 <div className="mobile-entity-card__title" style={{ flex: 1, minWidth: 0 }}>
@@ -130,17 +271,16 @@ function ExpensesPage() {
                 <div className="mobile-entity-card__amount">-₹{expense.amount}</div>
               </div>
               <div className="mobile-entity-card__meta">
-                <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-                  <span className="badge" style={{ fontSize: '0.68rem', padding: '0.15rem 0.4rem' }}>{expense.expense_date}</span>
-                  <span className="badge badge-warning" style={{ fontSize: '0.68rem', padding: '0.15rem 0.4rem', color: '#000000' }}>{expense.month_key}</span>
-                </div>
+                <span className="badge" style={{ fontSize: '0.72rem', padding: '0.2rem 0.45rem' }}>
+                  {formatDisplayDate(expense._rawDate)}
+                </span>
                 <button
                   onClick={() => handleDelete(expense)}
                   className="btn btn-danger"
                   style={{ width: 'auto', padding: '0.35rem 0.65rem', fontSize: '0.72rem', boxShadow: '2px 2px 0px var(--border)' }}
                   title="Delete Expense"
                 >
-                  🗑️ Delete
+                  Delete
                 </button>
               </div>
             </div>
@@ -148,11 +288,11 @@ function ExpensesPage() {
         )}
       </div>
 
-      <ExpenseModal 
-        isOpen={isModalOpen} 
-        onClose={() => setIsModalOpen(false)} 
+      <ExpenseModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
       />
-      <ConfirmModal 
+      <ConfirmModal
         isOpen={!!expenseToDelete}
         title="Delete Expense"
         message="Are you sure you want to delete this expense? This action cannot be undone."
