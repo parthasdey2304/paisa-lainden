@@ -1,8 +1,11 @@
-import { createContext, useState, useEffect } from 'react';
+import { createContext, useState, useEffect, useRef } from 'react';
 import {
   fetchStudents as getFirebaseStudents,
   fetchDeletedStudents as getFirebaseDeletedStudents,
   fetchExpenses as getFirebaseExpenses,
+  subscribeStudentsAndPayments,
+  subscribeDeletedStudents,
+  subscribeExpenses,
   addStudent as createFirebaseStudent,
   editStudent as updateFirebaseStudent,
   deleteStudent as removeFirebaseStudent,
@@ -22,6 +25,16 @@ export const StudentProvider = ({ children }) => {
   const [deletedStudents, setDeletedStudents] = useState([]);
   const [expenses, setExpenses] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [syncToast, setSyncToast] = useState(null);
+  const toastTimerRef = useRef(null);
+
+  const showSyncToast = (message) => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    setSyncToast({ id: Date.now(), message });
+    toastTimerRef.current = setTimeout(() => {
+      setSyncToast(null);
+    }, 2200);
+  };
 
   const todayDate = new Date();
   const currentMonthKey = `${todayDate.getFullYear()}-${String(todayDate.getMonth() + 1).padStart(2, '0')}`;
@@ -78,14 +91,85 @@ export const StudentProvider = ({ children }) => {
   };
 
   useEffect(() => {
-    loadData(true);
+    let initialStudentsDone = false;
+    let initialDeletedDone = false;
+    let initialExpensesDone = false;
+    let fallbackTriggered = false;
+
+    const markLoaded = () => {
+      if (initialStudentsDone && initialDeletedDone && initialExpensesDone) {
+        setLoading(false);
+      }
+    };
+
+    const triggerFallback = () => {
+      if (fallbackTriggered) return;
+      fallbackTriggered = true;
+      loadData(true);
+    };
+
+    const unsubStudents = subscribeStudentsAndPayments(
+      (merged, source) => {
+        setStudents(merged);
+        localStorage.setItem('student-manager-data', JSON.stringify(merged));
+        if (initialStudentsDone) {
+          showSyncToast(source === 'payments' ? 'Payments synced' : 'Students synced');
+        } else {
+          initialStudentsDone = true;
+          markLoaded();
+        }
+      },
+      triggerFallback
+    );
+
+    const unsubDeleted = subscribeDeletedStudents(
+      (deletedData) => {
+        setDeletedStudents(deletedData);
+        localStorage.setItem('student-manager-deleted', JSON.stringify(deletedData));
+        if (initialDeletedDone) {
+          showSyncToast('Archive synced');
+        } else {
+          initialDeletedDone = true;
+          markLoaded();
+        }
+      },
+      triggerFallback
+    );
+
+    const unsubExpenses = subscribeExpenses(
+      (expensesData) => {
+        setExpenses(expensesData);
+        localStorage.setItem('student-manager-expenses', JSON.stringify(expensesData));
+        if (initialExpensesDone) {
+          showSyncToast('Expenses synced');
+        } else {
+          initialExpensesDone = true;
+          markLoaded();
+        }
+      },
+      triggerFallback
+    );
+
+    // Safety fallback in case snapshot takes too long on offline network
+    const safetyTimer = setTimeout(() => {
+      setLoading(false);
+    }, 6000);
+
+    return () => {
+      clearTimeout(safetyTimer);
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      unsubStudents();
+      unsubDeleted();
+      unsubExpenses();
+    };
   }, []);
 
   const addStudent = async (studentData) => {
     try {
       const createdStudent = await createFirebaseStudent(studentData);
       setStudents(prev => {
-        const next = [...prev, createdStudent];
+        const exists = prev.some(s => s.id === createdStudent.id);
+        const next = exists ? prev : [...prev, createdStudent];
         localStorage.setItem('student-manager-data', JSON.stringify(next));
         return next;
       });
@@ -220,9 +304,11 @@ export const StudentProvider = ({ children }) => {
     setStudents(prev => {
       const next = prev.map(s => {
         if (s.id === studentId) {
+          const existing = s.payments || [];
+          const hasPayment = existing.some(p => p.id === newPayment.id);
           return {
             ...s,
-            payments: [...(s.payments || []), newPayment]
+            payments: hasPayment ? existing : [...existing, newPayment]
           };
         }
         return s;
@@ -265,7 +351,8 @@ export const StudentProvider = ({ children }) => {
     }
 
     setExpenses(prev => {
-      const updated = [...prev, createdExpense];
+      const exists = prev.some(e => e.id === createdExpense.id);
+      const updated = exists ? prev : [...prev, createdExpense];
       localStorage.setItem('student-manager-expenses', JSON.stringify(updated));
       return updated;
     });
@@ -343,6 +430,12 @@ export const StudentProvider = ({ children }) => {
       refreshData: loadData
     }}>
       {children}
+      {syncToast && (
+        <div key={syncToast.id} className="sync-toast" role="status" aria-live="polite">
+          <span className="sync-toast__dot" aria-hidden="true" />
+          <span>{syncToast.message}</span>
+        </div>
+      )}
     </StudentContext.Provider>
   );
 };

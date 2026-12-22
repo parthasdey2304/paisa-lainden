@@ -9,7 +9,8 @@ import {
   deleteDoc,
   query,
   where,
-  writeBatch
+  writeBatch,
+  onSnapshot
 } from 'firebase/firestore';
 import { db } from '../firebase.js';
 
@@ -147,17 +148,8 @@ export const normalizePayment = (payment) => {
   };
 };
 
-/**
- * Fetch all active students with their payments merged.
- */
-export const fetchStudents = async () => {
-  const studentsSnap = await getDocs(collection(db, 'students'));
-  const paymentsSnap = await getDocs(collection(db, 'payments'));
-
-  const studentsData = studentsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-  const paymentsData = paymentsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-
-  const merged = studentsData.map((s) => {
+const mergeStudentsAndPayments = (studentsData, paymentsData) => {
+  return studentsData.map((s) => {
     const studentPayments = paymentsData.filter(
       (p) => p.student_id === s.id || p.studentId === s.id
     );
@@ -170,8 +162,35 @@ export const fetchStudents = async () => {
       payments: studentPayments.map(normalizePayment)
     };
   });
+};
 
-  return merged;
+const normalizeDeletedStudentDoc = (d) => ({
+  id: d.id,
+  ...d.data(),
+  monthlyFee: Number(d.data().monthly_fee ?? d.data().monthlyFee ?? 0),
+  monthly_fee: Number(d.data().monthly_fee ?? d.data().monthlyFee ?? 0),
+  classYear: d.data().class_year ?? d.data().classYear ?? '',
+  class_year: d.data().class_year ?? d.data().classYear ?? '',
+  payments: (d.data().payments || []).map(normalizePayment)
+});
+
+const normalizeExpenseDoc = (d) => ({
+  id: d.id,
+  ...d.data(),
+  amount: Number(d.data().amount || 0)
+});
+
+/**
+ * Fetch all active students with their payments merged.
+ */
+export const fetchStudents = async () => {
+  const studentsSnap = await getDocs(collection(db, 'students'));
+  const paymentsSnap = await getDocs(collection(db, 'payments'));
+
+  const studentsData = studentsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+  const paymentsData = paymentsSnap.docs.map(d => ({ id: d.id, ...d.data() }));
+
+  return mergeStudentsAndPayments(studentsData, paymentsData);
 };
 
 /**
@@ -179,15 +198,7 @@ export const fetchStudents = async () => {
  */
 export const fetchDeletedStudents = async () => {
   const snap = await getDocs(collection(db, 'deleted_students'));
-  return snap.docs.map(d => ({
-    id: d.id,
-    ...d.data(),
-    monthlyFee: Number(d.data().monthly_fee ?? d.data().monthlyFee ?? 0),
-    monthly_fee: Number(d.data().monthly_fee ?? d.data().monthlyFee ?? 0),
-    classYear: d.data().class_year ?? d.data().classYear ?? '',
-    class_year: d.data().class_year ?? d.data().classYear ?? '',
-    payments: (d.data().payments || []).map(normalizePayment)
-  }));
+  return snap.docs.map(normalizeDeletedStudentDoc);
 };
 
 /**
@@ -195,11 +206,85 @@ export const fetchDeletedStudents = async () => {
  */
 export const fetchExpenses = async () => {
   const expensesSnap = await getDocs(collection(db, 'expenses'));
-  return expensesSnap.docs.map(d => ({
-    id: d.id,
-    ...d.data(),
-    amount: Number(d.data().amount || 0)
-  }));
+  return expensesSnap.docs.map(normalizeExpenseDoc);
+};
+
+/**
+ * Real-time subscription for active students + payments.
+ */
+export const subscribeStudentsAndPayments = (onUpdate, onError) => {
+  let latestStudents = [];
+  let latestPayments = [];
+  let studentsLoaded = false;
+  let paymentsLoaded = false;
+
+  const emit = (source) => {
+    if (!studentsLoaded || !paymentsLoaded) return;
+    onUpdate(mergeStudentsAndPayments(latestStudents, latestPayments), source);
+  };
+
+  const unsubStudents = onSnapshot(
+    collection(db, 'students'),
+    (snap) => {
+      latestStudents = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      studentsLoaded = true;
+      emit('students');
+    },
+    (err) => {
+      console.warn('Firestore real-time students listener error:', err);
+      if (onError) onError(err);
+    }
+  );
+
+  const unsubPayments = onSnapshot(
+    collection(db, 'payments'),
+    (snap) => {
+      latestPayments = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      paymentsLoaded = true;
+      emit('payments');
+    },
+    (err) => {
+      console.warn('Firestore real-time payments listener error:', err);
+      if (onError) onError(err);
+    }
+  );
+
+  return () => {
+    unsubStudents();
+    unsubPayments();
+  };
+};
+
+/**
+ * Real-time subscription for deleted / archived students.
+ */
+export const subscribeDeletedStudents = (onUpdate, onError) => {
+  return onSnapshot(
+    collection(db, 'deleted_students'),
+    (snap) => {
+      onUpdate(snap.docs.map(normalizeDeletedStudentDoc));
+    },
+    (err) => {
+      console.warn('Firestore real-time deleted_students listener error:', err);
+      if (onError) onError(err);
+    }
+  );
+};
+
+/**
+ * Real-time subscription for expenses.
+ */
+export const subscribeExpenses = (onUpdate, onError) => {
+  return onSnapshot(
+    collection(db, 'expenses'),
+    (snap) => {
+      onUpdate(snap.docs.map(normalizeExpenseDoc));
+    },
+    (err) => {
+      console.warn('Firestore real-time expenses listener error:', err);
+      if (onError) onError(err);
+    }
+  );
 };
 
 /**
