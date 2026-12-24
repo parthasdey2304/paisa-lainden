@@ -993,6 +993,7 @@ tbody tr:hover {
   color: #000000;
 }
 .expenses-period-nav {
+  position: relative;
   display: flex;
   align-items: center;
   border: var(--border-width) solid var(--border);
@@ -1009,7 +1010,7 @@ tbody tr:hover {
   cursor: pointer;
   font-family: inherit;
 }
-.expenses-nav-arrow:hover {
+.expenses-nav-arrow:hover:not(:disabled) {
   background: var(--warning);
   color: #000000;
 }
@@ -1019,12 +1020,84 @@ tbody tr:hover {
   justify-content: center;
   gap: 0.45rem;
   padding: 0.45rem 1rem;
+  border: none;
   border-left: var(--border-width) solid var(--border);
   border-right: var(--border-width) solid var(--border);
+  background: var(--surface);
+  color: var(--text-main);
+  font-family: inherit;
   font-weight: 800;
   font-size: 0.9rem;
   text-transform: uppercase;
   white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.expenses-period-label:hover,
+.expenses-period-label.open {
+  background: var(--warning);
+  color: #000000;
+}
+.expenses-period-caret {
+  font-size: 0.7rem;
+  margin-left: 0.15rem;
+  line-height: 1;
+}
+.expenses-period-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  min-width: 240px;
+  background: var(--surface);
+  border: var(--border-width) solid var(--border);
+  box-shadow: 5px 5px 0px 0px var(--border);
+  z-index: 250;
+  animation: liveRowFadeIn 0.15s ease-out;
+}
+.expenses-period-dropdown__header {
+  padding: 0.45rem 0.75rem;
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  background: var(--secondary);
+  color: #000000;
+  border-bottom: var(--border-width) solid var(--border);
+  text-align: center;
+}
+.expenses-period-dropdown__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 260px;
+  overflow-y: auto;
+}
+.expenses-period-dropdown__item {
+  padding: 0.65rem 0.85rem;
+  border-bottom: 2px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-main);
+  cursor: pointer;
+  transition: background 0.12s, color 0.12s;
+}
+.expenses-period-dropdown__item:last-child {
+  border-bottom: none;
+}
+.expenses-period-dropdown__item:hover {
+  background: var(--warning);
+  color: #000000;
+}
+.expenses-period-dropdown__item.active {
+  background: var(--warning);
+  color: #000000;
+  font-weight: 800;
 }
 .expenses-kpi-row {
   display: grid;

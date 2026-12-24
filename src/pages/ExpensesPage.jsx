@@ -47,6 +47,8 @@ function ExpensesPage() {
   const [editingExpense, setEditingExpense] = useState(null);
   const [pressingExpenseId, setPressingExpenseId] = useState(null);
   const [expenseToDelete, setExpenseToDelete] = useState(null);
+  const [isPeriodDropdownOpen, setIsPeriodDropdownOpen] = useState(false);
+  const periodDropdownRef = useRef(null);
   const longPressTimerRef = useRef(null);
   const [viewMode, setViewMode] = useState('day'); // 'day' | 'week' | 'month'
   const [anchorDate, setAnchorDate] = useState(() => {
@@ -75,22 +77,101 @@ function ExpensesPage() {
     setAnchorDate(new Date(y, m - 1, clampedDay));
   }, [selectedMonth, currentMonthKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const isAtCurrentPeriod = useMemo(() => {
+    if (viewMode === 'day') {
+      return toDateKey(anchorDate) >= todayKey;
+    }
+    if (viewMode === 'week') {
+      const { end } = getWeekBounds(anchorDate);
+      return toDateKey(end) >= todayKey;
+    }
+    return selectedMonth >= currentMonthKey;
+  }, [viewMode, anchorDate, todayKey, selectedMonth, currentMonthKey]);
+
   const shiftPeriod = (delta) => {
+    if (delta > 0 && isAtCurrentPeriod) return;
+
     if (viewMode === 'day') {
       const next = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), anchorDate.getDate() + delta);
+      if (toDateKey(next) > todayKey) return;
       setAnchorDate(next);
       const nextMonthKey = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`;
       if (nextMonthKey !== selectedMonth) setSelectedMonth(nextMonthKey);
     } else if (viewMode === 'week') {
       const next = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), anchorDate.getDate() + delta * 7);
+      const { start } = getWeekBounds(next);
+      if (toDateKey(start) > todayKey) return;
       setAnchorDate(next);
       const nextMonthKey = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`;
       if (nextMonthKey !== selectedMonth) setSelectedMonth(nextMonthKey);
     } else {
       const [y, m] = selectedMonth.split('-').map(Number);
       const next = new Date(y, m - 1 + delta, 1);
-      setSelectedMonth(`${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`);
+      const nextMonthKey = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`;
+      if (nextMonthKey > currentMonthKey) return;
+      setSelectedMonth(nextMonthKey);
     }
+  };
+
+  // Close period dropdown on outside click or mode switch
+  useEffect(() => {
+    const handleClickOutside = (e) => {
+      if (periodDropdownRef.current && !periodDropdownRef.current.contains(e.target)) {
+        setIsPeriodDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  useEffect(() => {
+    setIsPeriodDropdownOpen(false);
+  }, [viewMode]);
+
+  const periodDropdownOptions = useMemo(() => {
+    if (viewMode === 'day') {
+      return Array.from({ length: 14 }, (_, i) => {
+        const d = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), anchorDate.getDate() - i);
+        const key = toDateKey(d);
+        return {
+          key,
+          date: d,
+          label: `${d.getDate()} ${MONTH_SHORT[d.getMonth()]} ${d.getFullYear()}`,
+          badge: key === todayKey ? 'TODAY' : null,
+          isSelected: i === 0
+        };
+      });
+    }
+    if (viewMode === 'week') {
+      return Array.from({ length: 12 }, (_, i) => {
+        const ref = new Date(anchorDate.getFullYear(), anchorDate.getMonth(), anchorDate.getDate() - i * 7);
+        const { start, end } = getWeekBounds(ref);
+        const startKey = toDateKey(start);
+        const endKey = toDateKey(end);
+        const sameMonth = start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear();
+        const label = sameMonth
+          ? `${start.getDate()} – ${end.getDate()} ${MONTH_SHORT[end.getMonth()]} ${end.getFullYear()}`
+          : `${start.getDate()} ${MONTH_SHORT[start.getMonth()]} – ${end.getDate()} ${MONTH_SHORT[end.getMonth()]} ${end.getFullYear()}`;
+        const isThisWeek = todayKey >= startKey && todayKey <= endKey;
+        return {
+          key: startKey,
+          date: start,
+          label,
+          badge: isThisWeek ? 'THIS WEEK' : null,
+          isSelected: i === 0
+        };
+      });
+    }
+    return [];
+  }, [viewMode, anchorDate, todayKey]);
+
+  const handleSelectPeriodOption = (opt) => {
+    setAnchorDate(opt.date);
+    const nextMonthKey = `${opt.date.getFullYear()}-${String(opt.date.getMonth() + 1).padStart(2, '0')}`;
+    if (nextMonthKey !== selectedMonth) {
+      setSelectedMonth(nextMonthKey);
+    }
+    setIsPeriodDropdownOpen(false);
   };
 
   const periodInfo = useMemo(() => {
@@ -272,7 +353,7 @@ function ExpensesPage() {
 
           {/* Period Navigator — only shown for Day / Week (Month uses the Top Navbar picker) */}
           {viewMode !== 'month' && (
-            <div className="expenses-period-nav">
+            <div className="expenses-period-nav" ref={periodDropdownRef}>
               <button
                 type="button"
                 className="expenses-nav-arrow"
@@ -281,18 +362,63 @@ function ExpensesPage() {
               >
                 ‹
               </button>
-              <div className="expenses-period-label">
+              <button
+                type="button"
+                className={`expenses-period-label ${isPeriodDropdownOpen ? 'open' : ''}`}
+                onClick={() => setIsPeriodDropdownOpen(prev => !prev)}
+                aria-haspopup="listbox"
+                aria-expanded={isPeriodDropdownOpen}
+                title={`Select ${viewMode} (shows previous ${viewMode}s)`}
+              >
                 <span>{periodInfo.label}</span>
                 {periodInfo.badge && <span className="month-picker__badge">{periodInfo.badge}</span>}
-              </div>
+                <span className="expenses-period-caret" aria-hidden="true">
+                  {isPeriodDropdownOpen ? '▲' : '▼'}
+                </span>
+              </button>
               <button
                 type="button"
                 className="expenses-nav-arrow"
                 onClick={() => shiftPeriod(1)}
+                disabled={isAtCurrentPeriod}
                 aria-label={`Next ${viewMode}`}
+                style={{
+                  opacity: isAtCurrentPeriod ? 0.35 : 1,
+                  cursor: isAtCurrentPeriod ? 'not-allowed' : 'pointer'
+                }}
               >
                 ›
               </button>
+
+              {isPeriodDropdownOpen && (
+                <div
+                  className="expenses-period-dropdown"
+                  role="listbox"
+                  aria-label={`Previous ${viewMode} options`}
+                >
+                  <div className="expenses-period-dropdown__header">
+                    {viewMode === 'day' ? 'Select Day (Today & Earlier)' : 'Select Week (This Week & Earlier)'}
+                  </div>
+                  <ul className="expenses-period-dropdown__list">
+                    {periodDropdownOptions.map((opt) => (
+                      <li
+                        key={opt.key}
+                        role="option"
+                        aria-selected={opt.isSelected}
+                        className={`expenses-period-dropdown__item ${opt.isSelected ? 'active' : ''}`}
+                        onClick={() => handleSelectPeriodOption(opt)}
+                      >
+                        <span>{opt.label}</span>
+                        {opt.badge && (
+                          <span className="month-picker__badge" style={{ transform: 'scale(0.85)' }}>
+                            {opt.badge}
+                          </span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
           )}
         </div>
