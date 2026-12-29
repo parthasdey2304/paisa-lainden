@@ -8,6 +8,7 @@ const MONTH_FULL = [
   'January', 'February', 'March', 'April', 'May', 'June',
   'July', 'August', 'September', 'October', 'November', 'December'
 ];
+const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 const toDateKey = (d) => {
   const y = d.getFullYear();
@@ -48,8 +49,14 @@ function ExpensesPage() {
   const [pressingExpenseId, setPressingExpenseId] = useState(null);
   const [expenseToDelete, setExpenseToDelete] = useState(null);
   const [isPeriodDropdownOpen, setIsPeriodDropdownOpen] = useState(false);
+  const [activeDayTooltip, setActiveDayTooltip] = useState(null);
+  const [pressingDayKey, setPressingDayKey] = useState(null);
   const periodDropdownRef = useRef(null);
+  const calendarRef = useRef(null);
   const longPressTimerRef = useRef(null);
+  const dayLongPressTimerRef = useRef(null);
+  const lastDayTapRef = useRef({ key: null, time: 0 });
+  const dayLongPressFiredRef = useRef(false);
   const [viewMode, setViewMode] = useState('day'); // 'day' | 'week' | 'month'
   const [anchorDate, setAnchorDate] = useState(() => {
     const now = new Date();
@@ -113,20 +120,28 @@ function ExpensesPage() {
     }
   };
 
-  // Close period dropdown on outside click or mode switch
+  // Close period dropdown & day tooltip on outside click or mode/period switch
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (periodDropdownRef.current && !periodDropdownRef.current.contains(e.target)) {
         setIsPeriodDropdownOpen(false);
       }
+      if (calendarRef.current && !calendarRef.current.contains(e.target)) {
+        setActiveDayTooltip(null);
+      }
     };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('touchstart', handleClickOutside, { passive: true });
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('touchstart', handleClickOutside);
+    };
   }, []);
 
   useEffect(() => {
     setIsPeriodDropdownOpen(false);
-  }, [viewMode]);
+    setActiveDayTooltip(null);
+  }, [viewMode, selectedMonth]);
 
   const periodDropdownOptions = useMemo(() => {
     if (viewMode === 'day') {
@@ -211,6 +226,121 @@ function ExpensesPage() {
       return { ...e, _rawDate: rawDate, _dateKey: dateKey, _monthKey: monthKey };
     });
   }, [expenses]);
+
+  const spendByDateKey = useMemo(() => {
+    const map = {};
+    for (const e of normalizedExpenses) {
+      if (!e._dateKey) continue;
+      if (!map[e._dateKey]) map[e._dateKey] = { total: 0, count: 0 };
+      map[e._dateKey].total += Number(e.amount || 0);
+      map[e._dateKey].count += 1;
+    }
+    return map;
+  }, [normalizedExpenses]);
+
+  const monthCalendarCells = useMemo(() => {
+    const [y, m] = selectedMonth.split('-').map(Number);
+    const firstOfMonth = new Date(y, m - 1, 1);
+    const daysInMonth = new Date(y, m, 0).getDate();
+    const startWeekday = firstOfMonth.getDay() === 0 ? 6 : firstOfMonth.getDay() - 1; // Mon=0..Sun=6
+    const cells = [];
+    for (let i = 0; i < startWeekday; i += 1) {
+      cells.push({ empty: true, key: `pad-${i}` });
+    }
+    for (let day = 1; day <= daysInMonth; day += 1) {
+      const date = new Date(y, m - 1, day);
+      const key = toDateKey(date);
+      const col = (startWeekday + day - 1) % 7;
+      cells.push({
+        empty: false,
+        key,
+        date,
+        day,
+        col,
+        isToday: key === todayKey,
+        isFuture: key > todayKey,
+        stat: spendByDateKey[key] || { total: 0, count: 0 }
+      });
+    }
+    return cells;
+  }, [selectedMonth, todayKey, spendByDateKey]);
+
+  const weekCalendarCells = useMemo(() => {
+    const { start } = getWeekBounds(anchorDate);
+    return Array.from({ length: 7 }, (_, i) => {
+      const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
+      const key = toDateKey(date);
+      return {
+        empty: false,
+        key,
+        date,
+        day: date.getDate(),
+        monthLabel: MONTH_SHORT[date.getMonth()],
+        col: i,
+        isToday: key === todayKey,
+        isFuture: key > todayKey,
+        stat: spendByDateKey[key] || { total: 0, count: 0 }
+      };
+    });
+  }, [anchorDate, todayKey, spendByDateKey]);
+
+  const openDayInExpenses = (dateObj) => {
+    const targetKey = toDateKey(dateObj);
+    if (targetKey > todayKey) return;
+    setActiveDayTooltip(null);
+    setAnchorDate(new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate()));
+    const targetMonthKey = `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, '0')}`;
+    if (targetMonthKey !== selectedMonth) {
+      setSelectedMonth(targetMonthKey);
+    }
+    setViewMode('day');
+  };
+
+  const clearDayLongPress = () => {
+    if (dayLongPressTimerRef.current) {
+      clearTimeout(dayLongPressTimerRef.current);
+      dayLongPressTimerRef.current = null;
+    }
+    setPressingDayKey(null);
+  };
+
+  const startDayLongPress = (cell) => {
+    if (cell.isFuture) return;
+    clearDayLongPress();
+    dayLongPressFiredRef.current = false;
+    setPressingDayKey(cell.key);
+    dayLongPressTimerRef.current = setTimeout(() => {
+      dayLongPressFiredRef.current = true;
+      setPressingDayKey(null);
+      dayLongPressTimerRef.current = null;
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        try {
+          navigator.vibrate(25);
+        } catch {
+          // ignore vibrate errors
+        }
+      }
+      openDayInExpenses(cell.date);
+    }, 450);
+  };
+
+  const handleDayClick = (cell, event) => {
+    if (dayLongPressFiredRef.current) {
+      dayLongPressFiredRef.current = false;
+      return;
+    }
+    const now = event?.timeStamp ?? 0;
+    const isDoubleTap =
+      lastDayTapRef.current.key === cell.key &&
+      now > 0 &&
+      now - lastDayTapRef.current.time <= 320;
+    lastDayTapRef.current = { key: cell.key, time: now };
+    if (isDoubleTap && !cell.isFuture) {
+      openDayInExpenses(cell.date);
+      return;
+    }
+    setActiveDayTooltip((prev) => (prev === cell.key ? null : cell.key));
+  };
 
   const filteredExpenses = useMemo(() => {
     return normalizedExpenses
@@ -310,8 +440,86 @@ function ExpensesPage() {
       if (longPressTimerRef.current) {
         clearTimeout(longPressTimerRef.current);
       }
+      if (dayLongPressTimerRef.current) {
+        clearTimeout(dayLongPressTimerRef.current);
+      }
     };
   }, []);
+
+  const calendarCells = viewMode === 'week' ? weekCalendarCells : monthCalendarCells;
+  const showCalendarMonthTag = viewMode === 'week';
+  const calendarNode = (
+    <div className="expenses-calendar-card" ref={calendarRef}>
+      <div className="expenses-calendar-weekdays">
+        {WEEKDAYS.map((wd) => (
+          <div key={wd} className="expenses-calendar-weekday">{wd}</div>
+        ))}
+      </div>
+      <div className="expenses-calendar-grid">
+        {calendarCells.map((cell) => {
+          if (cell.empty) {
+            return <div key={cell.key} className="expenses-calendar-empty" aria-hidden="true" />;
+          }
+          const hasSpend = cell.stat.total > 0;
+          const isOpen = activeDayTooltip === cell.key;
+          const alignClass = cell.col <= 1 ? 'align-left' : cell.col >= 5 ? 'align-right' : 'align-center';
+          return (
+            <div key={cell.key} className="expenses-calendar-cell">
+              <button
+                type="button"
+                className={[
+                  'expenses-calendar-day',
+                  hasSpend ? 'has-spend' : '',
+                  cell.isToday ? 'is-today' : '',
+                  cell.isFuture ? 'is-future' : '',
+                  isOpen ? 'is-active' : '',
+                  pressingDayKey === cell.key ? 'is-pressing' : ''
+                ].filter(Boolean).join(' ')}
+                onClick={(e) => handleDayClick(cell, e)}
+                onDoubleClick={() => {
+                  if (!cell.isFuture) openDayInExpenses(cell.date);
+                }}
+                onTouchStart={() => startDayLongPress(cell)}
+                onTouchEnd={clearDayLongPress}
+                onTouchMove={clearDayLongPress}
+                onTouchCancel={clearDayLongPress}
+                onMouseDown={() => startDayLongPress(cell)}
+                onMouseUp={clearDayLongPress}
+                onMouseLeave={clearDayLongPress}
+                onContextMenu={(e) => e.preventDefault()}
+                aria-label={`${cell.day} ${MONTH_SHORT[cell.date.getMonth()]} ${cell.date.getFullYear()}${hasSpend ? `, spent ₹${cell.stat.total}` : ', no spend'}`}
+                title={cell.isFuture ? `${cell.day} ${MONTH_SHORT[cell.date.getMonth()]}` : 'Tap for spend · Double-tap / hold to open Day view'}
+              >
+                <span className="expenses-calendar-num">{cell.day}</span>
+                {showCalendarMonthTag && (
+                  <span className="expenses-calendar-mon">{cell.monthLabel}</span>
+                )}
+              </button>
+              {isOpen && (
+                <div className={`expenses-day-tooltip ${alignClass}`} role="tooltip">
+                  <div className="expenses-day-tooltip__date">
+                    {cell.day} {MONTH_SHORT[cell.date.getMonth()]} {cell.date.getFullYear()}
+                  </div>
+                  <div className="expenses-day-tooltip__amount">
+                    {hasSpend ? `₹${cell.stat.total}` : '₹0'}
+                  </div>
+                  <div className="expenses-day-tooltip__meta">
+                    {hasSpend
+                      ? `${cell.stat.count} ${cell.stat.count === 1 ? 'spend' : 'spends'}`
+                      : 'No spend'}
+                    {!cell.isFuture && ' · Hold/2× tap for Day'}
+                  </div>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <div className="expenses-calendar-hint">
+        Circled days have spend · Tap to view · Double-tap or hold to open Day
+      </div>
+    </div>
+  );
 
   const emptyMessage =
     viewMode === 'day'
@@ -423,6 +631,9 @@ function ExpensesPage() {
           )}
         </div>
 
+        {/* Week 7-day strip directly after the week selector (e.g. 28 DEC – 3 JAN 2027) */}
+        {viewMode === 'week' && calendarNode}
+
         {/* KPI Summary Row */}
         <div className="expenses-kpi-row">
           <div className="expenses-kpi-card is-month">
@@ -440,6 +651,9 @@ function ExpensesPage() {
             <span className="expenses-kpi-sub">{previousPeriodStats.count} recorded</span>
           </div>
         </div>
+
+        {/* Month calendar grid directly after Month Spent & Last Month's Spend */}
+        {viewMode === 'month' && calendarNode}
       </div>
 
       {/* Desktop Table */}

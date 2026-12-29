@@ -1136,6 +1136,196 @@ tbody tr:hover {
   opacity: 0.8;
 }
 
+/* Month & Week Spend Calendar */
+.expenses-calendar-card {
+  width: 100%;
+  border: var(--border-width) solid var(--border);
+  box-shadow: 4px 4px 0px 0px var(--border);
+  background: var(--surface);
+  padding: 0.85rem 0.75rem 0.7rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.expenses-calendar-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.25rem;
+  text-align: center;
+}
+
+.expenses-calendar-weekday {
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  padding-bottom: 0.25rem;
+  border-bottom: 2px solid var(--border);
+}
+
+.expenses-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.35rem 0.2rem;
+}
+
+.expenses-calendar-empty {
+  min-height: 40px;
+}
+
+.expenses-calendar-cell {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+}
+
+.expenses-calendar-day {
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background: transparent;
+  color: var(--text);
+  font-family: inherit;
+  font-weight: 700;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform 0.12s ease, background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.expenses-calendar-day:hover {
+  background: var(--bg);
+}
+
+.expenses-calendar-day.has-spend {
+  border: 2.5px solid var(--danger);
+  background: color-mix(in srgb, var(--danger) 14%, var(--surface));
+  font-weight: 800;
+}
+
+.expenses-calendar-day.is-today {
+  box-shadow: 0 0 0 2px var(--warning);
+}
+
+.expenses-calendar-day.is-today:not(.has-spend) {
+  border: 2px dashed var(--border);
+}
+
+.expenses-calendar-day.is-active {
+  background: var(--warning);
+  color: #000000;
+  border-color: var(--border);
+  transform: scale(1.06);
+}
+
+.expenses-calendar-day.is-pressing {
+  transform: scale(0.9);
+}
+
+.expenses-calendar-day.is-future {
+  opacity: 0.42;
+}
+
+.expenses-calendar-num {
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.expenses-calendar-mon {
+  font-size: 0.52rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  opacity: 0.78;
+  margin-top: 1px;
+}
+
+.expenses-day-tooltip {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  z-index: 40;
+  min-width: 126px;
+  background: #111827;
+  color: #ffffff;
+  border: 2px solid var(--border);
+  box-shadow: 3px 3px 0px 0px var(--warning);
+  padding: 0.45rem 0.6rem;
+  pointer-events: none;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.expenses-day-tooltip.align-center {
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.expenses-day-tooltip.align-left {
+  left: 0;
+  text-align: left;
+}
+
+.expenses-day-tooltip.align-right {
+  right: 0;
+  text-align: right;
+}
+
+.expenses-day-tooltip__date {
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--warning);
+  text-transform: uppercase;
+}
+
+.expenses-day-tooltip__amount {
+  font-size: 1rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  margin-top: 1px;
+}
+
+.expenses-day-tooltip__meta {
+  font-size: 0.62rem;
+  font-weight: 600;
+  opacity: 0.85;
+  margin-top: 2px;
+}
+
+.expenses-calendar-hint {
+  text-align: center;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  border-top: 2px dashed var(--border);
+  padding-top: 0.45rem;
+}
+
+@media (max-width: 480px) {
+  .expenses-calendar-card {
+    padding: 0.7rem 0.45rem 0.55rem;
+  }
+  .expenses-calendar-weekday {
+    font-size: 0.62rem;
+  }
+  .expenses-calendar-day {
+    width: 34px;
+    height: 34px;
+  }
+  .expenses-calendar-num {
+    font-size: 0.8rem;
+  }
+}
+
 .expense-title-cell {
   display: flex;
   align-items: center;
